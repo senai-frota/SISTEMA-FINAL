@@ -34,14 +34,14 @@ test.describe.serial('Fluxo operacional E2E', () => {
     const fim = new Date(inicio)
     fim.setHours(12, 0, 0, 0)
 
-    const r1 = await criarReserva(api, hOp, fixture.veiculo_id, inicio.toISOString(), fim.toISOString())
+    const r1 = await criarReserva(api, hOp, fixture.veiculo_id, inicio.toISOString(), fim.toISOString(), 'E2EFX Reserva', fixture.destino_id)
     expect(r1.status).toBe(201)
     expect(r1.body.id).toBeTruthy()
     expect(r1.body.status).toBe('pendente')
 
     // Pendentes podem coexistir no mesmo intervalo
     const rDup = await criarReserva(
-      api, hOp, fixture.veiculo_id, inicio.toISOString(), fim.toISOString(), 'E2EFX Segunda pendente',
+      api, hOp, fixture.veiculo_id, inicio.toISOString(), fim.toISOString(), 'E2EFX Segunda pendente', fixture.destino_id,
     )
     expect(rDup.status).toBe(201)
 
@@ -83,7 +83,7 @@ test.describe.serial('Fluxo operacional E2E', () => {
     inicio2.setDate(inicio2.getDate() + 1)
     const fim2 = new Date(inicio2)
     fim2.setHours(12, 0, 0, 0)
-    const r2 = await criarReserva(api, hOp, fixture.veiculo_id, inicio2.toISOString(), fim2.toISOString(), 'E2EFX Negar')
+    const r2 = await criarReserva(api, hOp, fixture.veiculo_id, inicio2.toISOString(), fim2.toISOString(), 'E2EFX Negar', fixture.destino_id)
     expect(r2.status).toBe(201)
     const negar = await api.patch(`/api/reservas/${r2.body.id}/aprovar/`, {
       headers: hAdm,

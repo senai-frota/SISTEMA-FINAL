@@ -8,7 +8,7 @@ from django.utils import timezone
 from rest_framework import status
 from rest_framework.test import APITestCase
 
-from reservas.models import Reserva
+from reservas.models import Destino, Reserva
 from reservas.serializers import MSG_ANTECEDENCIA, MSG_PASSADO, MSG_TURNO_ENCERRADO
 from reservas.views import MSG_ADMIN_NAO_RESERVA
 from termos.models import TermoResponsabilidade, VALIDADE_DIAS
@@ -66,6 +66,11 @@ def _make_termo(usuario, *, status_doc='aprovado', admin=None, dias_validade=Non
     return termo
 
 
+
+def _destino(nome='UNIDADE SUL', *, ativo=True):
+    return Destino.objects.create(nome=nome, ativo=ativo)
+
+
 def _veiculo(placa='TST1A23', km=1000):
     return Veiculo.objects.create(
         placa=placa, modelo='Onix', marca='Chevrolet', ano=2024,
@@ -85,6 +90,7 @@ class ReservaAntecedenciaTests(APITestCase):
         _make_cnh(self.usuario, admin=self.admin)
         _make_termo(self.usuario, admin=self.admin, cpf_suffix='1')
         self.veiculo = _veiculo('ANT1A23')
+        self.destino = _destino()
         self.url = '/api/reservas/'
         self.client.force_authenticate(user=self.usuario)
 
@@ -110,7 +116,7 @@ class ReservaAntecedenciaTests(APITestCase):
             'data_inicio': base.isoformat(),
             'data_fim': fim.isoformat(),
             'motivo': 'Visita técnica',
-            'destino': 'Unidade Sul',
+            'destino_id': self.destino.id,
             'passageiros': 2,
         }
 
@@ -152,6 +158,7 @@ class ReservaCNHTests(APITestCase):
         )
         _make_termo(self.usuario, admin=self.admin, cpf_suffix='2')
         self.veiculo = _veiculo('CNH1A23')
+        self.destino = _destino()
         self.url = '/api/reservas/'
         self.client.force_authenticate(user=self.usuario)
 
@@ -165,7 +172,7 @@ class ReservaCNHTests(APITestCase):
             'data_inicio': inicio.isoformat(),
             'data_fim': (inicio + timedelta(hours=2)).isoformat(),
             'motivo': 'Serviço',
-            'destino': 'UNIDADE SUL',
+            'destino_id': self.destino.id,
             'passageiros': 1,
         }
 
@@ -237,6 +244,7 @@ class ReservaHorarioTurnoTests(APITestCase):
         _make_cnh(self.usuario, admin=self.admin)
         _make_termo(self.usuario, admin=self.admin, cpf_suffix='3')
         self.veiculo = _veiculo('HOR1A23')
+        self.destino = _destino()
         self.url = '/api/reservas/'
         self.client.force_authenticate(user=self.usuario)
         self.dia = timezone.localdate() + timedelta(days=3)
@@ -251,7 +259,7 @@ class ReservaHorarioTurnoTests(APITestCase):
             'data_inicio': inicio.isoformat(),
             'data_fim': fim.isoformat(),
             'motivo': 'Serviço',
-            'destino': 'UNIDADE SUL',
+            'destino_id': self.destino.id,
             'passageiros': 1,
         }
 
@@ -281,7 +289,7 @@ class ReservaHorarioTurnoTests(APITestCase):
             'turno': 'manha',
             'data': self.dia.isoformat(),
             'motivo': 'Turno manhã',
-            'destino': 'UNIDADE SUL',
+            'destino_id': self.destino.id,
             'passageiros': 1,
         }, format='json')
         self.assertEqual(response.status_code, status.HTTP_201_CREATED)
@@ -301,7 +309,7 @@ class ReservaHorarioTurnoTests(APITestCase):
             'turno': 'manha',
             'data': self.dia.isoformat(),
             'motivo': 'Turno',
-            'destino': 'UNIDADE SUL',
+            'destino_id': self.destino.id,
             'passageiros': 1,
         }, format='json')
         self.assertEqual(r2.status_code, status.HTTP_400_BAD_REQUEST)
@@ -319,7 +327,7 @@ class ReservaHorarioTurnoTests(APITestCase):
             'turno': turno,
             'data': timezone.localdate().isoformat(),
             'motivo': 'Turno vigente',
-            'destino': 'UNIDADE SUL',
+            'destino_id': self.destino.id,
             'passageiros': 1,
         }
 
@@ -406,6 +414,7 @@ class ReservaPermissoesFluxoTests(APITestCase):
         _make_cnh(self.outro, admin=self.admin)
         _make_termo(self.outro, admin=self.admin, cpf_suffix='6')
         self.veiculo = _veiculo('PRM1A23')
+        self.destino = _destino()
         self.client.force_authenticate(user=self.usuario)
         inicio = timezone.localtime(timezone.now()).replace(
             hour=10, minute=0, second=0, microsecond=0
@@ -416,7 +425,7 @@ class ReservaPermissoesFluxoTests(APITestCase):
             'data_inicio': inicio.isoformat(),
             'data_fim': (inicio + timedelta(hours=2)).isoformat(),
             'motivo': 'Serviço',
-            'destino': 'UNIDADE SUL',
+            'destino_id': self.destino.id,
             'passageiros': 1,
         }, format='json')
         self.assertEqual(resp.status_code, status.HTTP_201_CREATED)
@@ -435,7 +444,7 @@ class ReservaPermissoesFluxoTests(APITestCase):
             'data_inicio': inicio.isoformat(),
             'data_fim': (inicio + timedelta(hours=1)).isoformat(),
             'motivo': 'Serviço com id',
-            'destino': 'UNIDADE SUL',
+            'destino_id': self.destino.id,
             'passageiros': 1,
         }, format='json')
         self.assertEqual(resp.status_code, status.HTTP_201_CREATED, resp.data)
@@ -454,7 +463,7 @@ class ReservaPermissoesFluxoTests(APITestCase):
             'data_inicio': inicio.isoformat(),
             'data_fim': (inicio + timedelta(hours=1)).isoformat(),
             'motivo': 'Admin',
-            'destino': 'UNIDADE SUL',
+            'destino_id': self.destino.id,
             'passageiros': 1,
         }, format='json')
         self.assertEqual(resp.status_code, status.HTTP_403_FORBIDDEN)
@@ -479,7 +488,7 @@ class ReservaPermissoesFluxoTests(APITestCase):
             'data_inicio': inicio.isoformat(),
             'data_fim': (inicio + timedelta(hours=1)).isoformat(),
             'motivo': 'Outro',
-            'destino': 'UNIDADE SUL',
+            'destino_id': self.destino.id,
             'passageiros': 1,
         }, format='json')
         self.client.force_authenticate(user=self.usuario)
@@ -639,6 +648,7 @@ class ReservaPernoiteTests(APITestCase):
         _make_cnh(self.outro, admin=self.admin)
         _make_termo(self.outro, admin=self.admin, cpf_suffix='8')
         self.veiculo = _veiculo('PRN1A23', km=20000)
+        self.destino = _destino()
         self.url = '/api/reservas/'
         self.client.force_authenticate(user=self.usuario)
         self.dia = timezone.localdate() + timedelta(days=2)
@@ -655,7 +665,7 @@ class ReservaPernoiteTests(APITestCase):
             'data_inicio': self._aware(dia_ini, h_ini).isoformat(),
             'data_fim': self._aware(dia_fim, h_fim).isoformat(),
             'motivo': 'Viagem',
-            'destino': 'UNIDADE SUL',
+            'destino_id': self.destino.id,
             'passageiros': 1,
             'pernoite': False,
         }
@@ -812,7 +822,7 @@ class ReservaPernoiteTests(APITestCase):
                 'turno': 'manha',
                 'data': self.dia2.isoformat(),
                 'motivo': 'Turno com pernoite',
-                'destino': 'UNIDADE SUL',
+                'destino_id': self.destino.id,
                 'passageiros': 1,
                 'pernoite': True,
                 'unidade_pernoite': 'UNIDADE SUL',

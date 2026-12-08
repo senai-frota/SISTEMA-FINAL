@@ -44,7 +44,7 @@ export default function ReservationFormModal({
     hora_fim: '',
     turno: '',
     motivo: '',
-    destino: '',
+    destino_id: '',
     passageiros: 1,
     pernoite: false,
     unidade_pernoite: '',
@@ -52,10 +52,32 @@ export default function ReservationFormModal({
   const [errors, setErrors] = useState({})
   const [saving, setSaving] = useState(false)
   const [disponibilidade, setDisponibilidade] = useState(null)
+  const [destinos, setDestinos] = useState([])
+  const [carregandoDestinos, setCarregandoDestinos] = useState(true)
 
   function update(field, value) {
     setForm((f) => ({ ...f, [field]: value }))
   }
+
+  useEffect(() => {
+    let cancelado = false
+    async function carregarDestinos() {
+      setCarregandoDestinos(true)
+      try {
+        const { data } = await api.get('/reservas/destinos/', { params: { ativo: true } })
+        if (!cancelado) setDestinos(data.results ?? data)
+      } catch {
+        if (!cancelado) setDestinos([])
+      } finally {
+        if (!cancelado) setCarregandoDestinos(false)
+      }
+    }
+    carregarDestinos()
+    return () => { cancelado = true }
+  }, [])
+
+  const semDestinosAtivos = !carregandoDestinos && destinos.length === 0
+
 
   function intervaloAtual() {
     if (modalidade === 'horario' && (!form.hora_inicio || !form.hora_fim)) return null
@@ -117,8 +139,12 @@ export default function ReservationFormModal({
 
   function validarFormulario() {
     const novosErros = {}
-    if (!form.destino.trim()) {
-      novosErros.destino = ['Informe o destino da reserva.']
+    if (!form.destino_id) {
+      novosErros.destino_id = [
+        semDestinosAtivos
+          ? 'Não há destinos ativos cadastrados. Solicite ao administrador o cadastro de um destino.'
+          : 'Selecione o destino da reserva.',
+      ]
     }
     if (!form.data) novosErros.data = ['Informe a data de saída.']
     if (form.data && form.data < dataMinima) {
@@ -177,6 +203,14 @@ export default function ReservationFormModal({
       setErrors(novosErros)
       return
     }
+    if (semDestinosAtivos) {
+      setErrors({
+        destino_id: [
+          'Não há destinos ativos cadastrados. Solicite ao administrador o cadastro de um destino.',
+        ],
+      })
+      return
+    }
     setSaving(true)
     setErrors({})
     try {
@@ -189,7 +223,7 @@ export default function ReservationFormModal({
               turno: form.turno,
               data: form.data,
               motivo: form.motivo.trim(),
-              destino: form.destino.trim(),
+              destino_id: Number(form.destino_id),
               passageiros: Number(form.passageiros),
               pernoite: false,
               unidade_pernoite: null,
@@ -200,7 +234,7 @@ export default function ReservationFormModal({
               data_inicio: intervalo.data_inicio,
               data_fim: intervalo.data_fim,
               motivo: form.motivo.trim(),
-              destino: form.destino.trim(),
+              destino_id: Number(form.destino_id),
               passageiros: Number(form.passageiros),
               pernoite: !!form.pernoite,
               unidade_pernoite: form.pernoite ? form.unidade_pernoite.trim() : null,
@@ -244,20 +278,34 @@ export default function ReservationFormModal({
 
         <label className="field">
           <span>Destino <em className="req">*</em></span>
-          <input
-            value={form.destino}
-            onChange={(e) => update('destino', e.target.value)}
-            placeholder="Ex.: UNIDADE SUL"
+          <select
+            value={form.destino_id}
+            onChange={(e) => update('destino_id', e.target.value === '' ? '' : Number(e.target.value))}
             required
-            disabled={bloqueada}
+            disabled={bloqueada || carregandoDestinos || semDestinosAtivos}
             aria-required="true"
             aria-label="Destino"
             data-testid="campo-destino"
-          />
-          {textoCampo(errors, 'destino') ? (
-            <small className="field-error">{textoCampo(errors, 'destino')}</small>
+          >
+            <option value="">
+              {carregandoDestinos ? 'Carregando destinos…' : 'Selecione o destino'}
+            </option>
+            {destinos.map((d) => (
+              <option key={d.id} value={d.id}>
+                {d.nome}
+              </option>
+            ))}
+          </select>
+          {textoCampo(errors, 'destino_id') || textoCampo(errors, 'destino') ? (
+            <small className="field-error">
+              {textoCampo(errors, 'destino_id') || textoCampo(errors, 'destino')}
+            </small>
+          ) : semDestinosAtivos ? (
+            <small className="field-error">
+              Nenhum destino ativo cadastrado. Peça ao administrador para cadastrar em Destinos.
+            </small>
           ) : (
-            <small className="muted-note">Obrigatório. Informe o local da missão ou deslocamento.</small>
+            <small className="muted-note">Obrigatório. Escolha um destino cadastrado e ativo.</small>
           )}
         </label>
 
@@ -412,7 +460,13 @@ export default function ReservationFormModal({
           <button
             type="submit"
             className="btn btn-primary"
-            disabled={saving || bloqueada || (disponibilidade && !disponibilidade.disponivel)}
+            disabled={
+              saving
+              || bloqueada
+              || carregandoDestinos
+              || semDestinosAtivos
+              || (disponibilidade && !disponibilidade.disponivel)
+            }
           >
             {saving ? 'Enviando…' : 'Solicitar reserva'}
           </button>

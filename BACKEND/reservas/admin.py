@@ -1,5 +1,14 @@
 from django.contrib import admin
-from .models import AutorizacaoCheckinAntecipado, EventoOperacional, Reserva
+from .models import AutorizacaoCheckinAntecipado, Destino, EventoOperacional, Reserva
+
+
+@admin.register(Destino)
+class DestinoAdmin(admin.ModelAdmin):
+    list_display = ('id', 'nome', 'ativo', 'criado_em', 'atualizado_em')
+    list_filter = ('ativo',)
+    search_fields = ('nome', 'nome_normalizado')
+    readonly_fields = ('nome_normalizado', 'criado_em', 'atualizado_em')
+    ordering = ('nome',)
 
 
 @admin.register(Reserva)
@@ -12,15 +21,16 @@ class ReservaAdmin(admin.ModelAdmin):
     list_filter = ('status', 'pernoite', 'motivo_cancelamento', 'data_inicio', 'criado_em')
     search_fields = (
         'usuario__nome', 'usuario__matricula', 'veiculo__placa',
-        'motivo', 'unidade_pernoite',
+        'motivo', 'destino', 'unidade_pernoite',
     )
     ordering = ('-criado_em',)
     readonly_fields = ('criado_em', 'atualizado_em', 'data_aprovacao', 'unidade_checkin')
     date_hierarchy = 'data_inicio'
+    raw_id_fields = ('destino_cadastro',)
 
     fieldsets = (
         ('Solicitação', {
-            'fields': ('usuario', 'veiculo', 'motivo', 'destino', 'passageiros')
+            'fields': ('usuario', 'veiculo', 'motivo', 'destino', 'destino_cadastro', 'passageiros')
         }),
         ('Datas e pernoite', {
             'fields': (

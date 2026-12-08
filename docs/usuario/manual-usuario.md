@@ -61,7 +61,7 @@ Todos verificados no backend ao criar a reserva:
 
 ## Solicitar reserva (`/veiculos` → reservar)
 
-Campos obrigatórios: **destino** (não aceita vazio/espaços), motivo, veículo, intervalo.
+Campos obrigatórios: **destino** (seleção entre destinos cadastrados e ativos), motivo, veículo, intervalo.
 
 Modalidades:
 
@@ -72,7 +72,7 @@ Disponibilidade: somente reservas **aprovadas** ou **em andamento** ocupam o hor
 
 Pernoite: somente em horário personalizado; informe onde o veículo permanece à noite. Pernoite **não** dispensa o check-in.
 
-Textos de motivo e destino são gravados em maiúsculas.
+Textos de motivo e o nome do destino gravado na reserva são normalizados em maiúsculas. O destino deve existir no cadastro administrativo.
 
 ## Estados da reserva
 

@@ -41,7 +41,10 @@ export function authHeaders(tokens) {
   return { Authorization: `Bearer ${tokens.access}` }
 }
 
-export async function criarReserva(api, headers, veiculoId, inicioISO, fimISO, motivo = 'E2EFX Reserva') {
+export async function criarReserva(api, headers, veiculoId, inicioISO, fimISO, motivo = 'E2EFX Reserva', destinoId) {
+  if (destinoId == null) {
+    throw new Error('criarReserva exige destinoId do catálogo.')
+  }
   const resp = await api.post('/api/reservas/', {
     headers,
     data: {
@@ -50,7 +53,7 @@ export async function criarReserva(api, headers, veiculoId, inicioISO, fimISO, m
       data_inicio: inicioISO,
       data_fim: fimISO,
       motivo,
-      destino: 'E2EFX DESTINO',
+      destino_id: destinoId,
       passageiros: 1,
     },
   })

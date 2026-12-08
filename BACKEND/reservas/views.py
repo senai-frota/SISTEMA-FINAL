@@ -2,21 +2,24 @@ import calendar as calendar_module
 from datetime import date, timedelta
 
 from rest_framework import generics, permissions, status, filters
-from usuarios.permissions import AuthenticatedAndPasswordSet
+from usuarios.permissions import AuthenticatedAndPasswordSet, IsAdmin
 from rest_framework.decorators import api_view, permission_classes
 from rest_framework.exceptions import PermissionDenied
 from rest_framework.response import Response
 from rest_framework.views import APIView
 from django_filters.rest_framework import DjangoFilterBackend
 from django.db import transaction
+from django.db.models import Count
 from django.utils import timezone
 from .models import (
     MOTIVO_CANCELAMENTO_ADMIN,
     MOTIVO_CANCELAMENTO_USUARIO,
     AutorizacaoCheckinAntecipado,
+    Destino,
     Reserva,
 )
 from .serializers import (
+    DestinoSerializer,
     ReservaListSerializer, ReservaCreateSerializer,
     ReservaUpdateSerializer, ReservaAprovacaoSerializer,
     AutorizacaoCheckinSerializer, AutorizacaoCheckinCreateSerializer,
@@ -28,6 +31,90 @@ from auditoria.services import exigir_justificativa, registrar
 from usuarios.text_utils import para_maiusculas
 
 MSG_ADMIN_NAO_RESERVA = 'Administradores não podem solicitar reservas de veículos.'
+
+
+def _queryset_destinos_anotado():
+    return Destino.objects.annotate(reservas_count=Count('reservas')).order_by('nome')
+
+
+class DestinoListCreateView(generics.ListCreateAPIView):
+    """
+    GET  /api/reservas/destinos/ — lista destinos (autenticado; ?ativo=true)
+    POST /api/reservas/destinos/ — cria destino (admin)
+    """
+    serializer_class = DestinoSerializer
+    permission_classes = AuthenticatedAndPasswordSet
+
+    def get_queryset(self):
+        qs = _queryset_destinos_anotado()
+        ativo = (self.request.query_params.get('ativo') or '').strip().lower()
+        if ativo in ('1', 'true', 'sim'):
+            qs = qs.filter(ativo=True)
+        elif ativo in ('0', 'false', 'nao', 'não'):
+            qs = qs.filter(ativo=False)
+        elif not getattr(self.request.user, 'is_admin', False):
+            # Solicitantes só enxergam ativos por padrão.
+            qs = qs.filter(ativo=True)
+        q = (self.request.query_params.get('q') or '').strip()
+        if q:
+            qs = qs.filter(nome__icontains=q)
+        return qs
+
+    def get_permissions(self):
+        classes = list(AuthenticatedAndPasswordSet)
+        if self.request.method == 'POST':
+            classes = [*classes, IsAdmin]
+        return [cls() for cls in classes]
+
+    def perform_create(self, serializer):
+        destino = serializer.save()
+        registrar(
+            ator=self.request.user,
+            acao='criar_destino',
+            entidade='destino',
+            entidade_id=destino.id,
+            identificacao=destino.nome,
+            descricao=f'Destino "{destino.nome}" cadastrado.',
+            detalhes={'ativo': destino.ativo},
+        )
+
+
+class DestinoDetailView(generics.RetrieveUpdateAPIView):
+    """GET/PATCH /api/reservas/destinos/<id>/ — detalhe (auth); alteração (admin)."""
+    serializer_class = DestinoSerializer
+    permission_classes = AuthenticatedAndPasswordSet
+
+    def get_queryset(self):
+        qs = _queryset_destinos_anotado()
+        if not getattr(self.request.user, 'is_admin', False):
+            qs = qs.filter(ativo=True)
+        return qs
+
+    def get_permissions(self):
+        classes = list(AuthenticatedAndPasswordSet)
+        if self.request.method in ('PUT', 'PATCH'):
+            classes = [*classes, IsAdmin]
+        return [cls() for cls in classes]
+
+    def perform_update(self, serializer):
+        anterior_ativo = serializer.instance.ativo
+        destino = serializer.save()
+        acao = 'alterar_destino'
+        if anterior_ativo and not destino.ativo:
+            acao = 'inativar_destino'
+        registrar(
+            ator=self.request.user,
+            acao=acao,
+            entidade='destino',
+            entidade_id=destino.id,
+            identificacao=destino.nome,
+            descricao=(
+                f'Destino "{destino.nome}" desativado.'
+                if acao == 'inativar_destino'
+                else f'Destino "{destino.nome}" atualizado.'
+            ),
+            detalhes={'ativo': destino.ativo, 'nome': destino.nome},
+        )
 
 
 class DisponibilidadeReservaView(APIView):
@@ -143,7 +230,7 @@ class ReservaListCreateView(generics.ListCreateAPIView):
     def get_queryset(self):
         user = self.request.user
         qs = Reserva.objects.select_related(
-            'usuario', 'veiculo', 'admin_aprovador',
+            'usuario', 'veiculo', 'admin_aprovador', 'destino_cadastro',
         ).prefetch_related('autorizacoes_checkin__admin_decisor')
         if user.is_admin:
             return qs
@@ -163,7 +250,11 @@ class ReservaListCreateView(generics.ListCreateAPIView):
             entidade_id=reserva.id,
             identificacao=f'Reserva #{reserva.id} · {reserva.veiculo.placa}',
             descricao=f'{reserva.usuario.nome} solicitou o veículo {reserva.veiculo.placa}.',
-            detalhes={'destino': reserva.destino or '', 'status': reserva.status},
+            detalhes={
+                'destino': reserva.destino or '',
+                'destino_id': reserva.destino_cadastro_id,
+                'status': reserva.status,
+            },
         )
 
 

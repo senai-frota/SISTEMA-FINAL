@@ -16,7 +16,7 @@ from django.contrib.auth import get_user_model
 from django.core.files.uploadedfile import SimpleUploadedFile
 from django.core.management.base import BaseCommand
 from django.utils import timezone
-from reservas.models import Reserva
+from reservas.models import Destino, Reserva
 from termos.models import TermoResponsabilidade, VALIDADE_DIAS
 from usuarios.models import DocumentoCNH, Setor
 from veiculos.models import Veiculo
@@ -104,6 +104,15 @@ class Command(BaseCommand):
             km_atual=1000,
         )
 
+        nome_destino = f'{PREFIXO_NOME} Destino'
+        destino = Destino.objects.filter(nome__iexact=nome_destino).first()
+        if destino is None:
+            destino = Destino(nome=nome_destino, ativo=True)
+            destino.save()
+        elif not destino.ativo:
+            destino.ativo = True
+            destino.save(update_fields=['ativo'])
+
         payload = {
             'matricula': matricula,
             'senha': SENHA_PADRAO,
@@ -111,6 +120,8 @@ class Command(BaseCommand):
             'veiculo_id': veiculo.id,
             'placa': placa,
             'setor_id': setor.id,
+            'destino_id': destino.id,
+            'destino_nome': destino.nome,
         }
         if options['json']:
             self.stdout.write(json.dumps(payload))
@@ -129,3 +140,4 @@ class Command(BaseCommand):
         ).update(status='cancelada')
         veiculos.update(status='inativo')
         usuarios.update(is_active=False)
+        Destino.objects.filter(nome__startswith=PREFIXO_NOME).update(ativo=False)

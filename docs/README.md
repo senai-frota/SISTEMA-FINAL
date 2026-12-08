@@ -22,6 +22,7 @@ Fonte editável da documentação de uso interno. Nome curto na interface: Frota
 - [Guia de desenvolvimento](desenvolvimento/guia-desenvolvimento.md)
 - [Entrega institucional](ENTREGA.md)
 - [Pendências do departamento](PENDENCIAS-DEPARTAMENTO.md)
+- [Destinos de reserva](DESTINOS.md)
 - [Implantação institucional (departamento)](IMPLANTACAO-INSTITUCIONAL.md)
 - [Implantação](operacao/implantacao.md)
 - [Runbook](operacao/runbook.md)

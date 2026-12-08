@@ -2,6 +2,41 @@ from django.conf import settings
 from django.db import models
 from veiculos.models import Veiculo
 
+
+def normalizar_nome_destino(nome: str) -> str:
+    """Normaliza para unicidade case-insensitive (espaços colapsados)."""
+    return ' '.join((nome or '').strip().casefold().split())
+
+
+class Destino(models.Model):
+    """Cadastro administrativo de destinos disponíveis para reservas."""
+
+    nome = models.CharField('Nome', max_length=255)
+    nome_normalizado = models.CharField(
+        'Nome normalizado',
+        max_length=255,
+        unique=True,
+        editable=False,
+        db_index=True,
+    )
+    ativo = models.BooleanField('Ativo', default=True, db_index=True)
+    criado_em = models.DateTimeField('Criado em', auto_now_add=True)
+    atualizado_em = models.DateTimeField('Atualizado em', auto_now=True)
+
+    class Meta:
+        verbose_name = 'Destino'
+        verbose_name_plural = 'Destinos'
+        ordering = ['nome']
+
+    def __str__(self):
+        return self.nome
+
+    def save(self, *args, **kwargs):
+        self.nome = ' '.join((self.nome or '').strip().split())
+        self.nome_normalizado = normalizar_nome_destino(self.nome)
+        super().save(*args, **kwargs)
+
+
 UNIDADE_CHECKIN_CHOICES = [
     ('norte', 'Unidade Norte'),
     ('sul', 'Unidade Sul'),
@@ -82,7 +117,20 @@ class Reserva(models.Model):
 
     # Informações da solicitação
     motivo = models.TextField('Motivo da solicitação')
+    # Snapshot textual histórico (preserva o nome no momento da solicitação).
     destino = models.CharField('Destino', max_length=255, blank=True, null=True)
+    destino_cadastro = models.ForeignKey(
+        Destino,
+        on_delete=models.PROTECT,
+        related_name='reservas',
+        verbose_name='Destino cadastrado',
+        blank=True,
+        null=True,
+        help_text=(
+            'Vínculo com o cadastro administrável. Pode ficar vazio em reservas '
+            'legadas anteriores ao catálogo; o texto em "destino" permanece.'
+        ),
+    )
     passageiros = models.PositiveIntegerField('Quantidade de passageiros', default=1)
 
     pernoite = models.BooleanField(

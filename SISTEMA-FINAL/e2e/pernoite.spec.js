@@ -43,7 +43,7 @@ test.describe.serial('Pernoite institucional', () => {
         data_inicio: saida.toISOString(),
         data_fim: retorno.toISOString(),
         motivo: 'E2EFX Missão com pernoite',
-        destino: 'UNIDADE SUL',
+        destino_id: fixture.destino_id,
         passageiros: 1,
         pernoite: true,
         unidade_pernoite: 'UNIDADE SUL',
@@ -61,7 +61,7 @@ test.describe.serial('Pernoite institucional', () => {
     const meioFim = new Date(meio)
     meioFim.setHours(23, 30, 0, 0)
     const pendenteMeio = await criarReserva(
-      api, hOp, fixture.veiculo_id, meio.toISOString(), meioFim.toISOString(), 'E2EFX Pendente meio',
+      api, hOp, fixture.veiculo_id, meio.toISOString(), meioFim.toISOString(), 'E2EFX Pendente meio', fixture.destino_id,
     )
     expect(pendenteMeio.status).toBe(201)
 
@@ -78,7 +78,7 @@ test.describe.serial('Pernoite institucional', () => {
         data_inicio: d5.toISOString(),
         data_fim: d6.toISOString(),
         motivo: 'E2EFX Sem pernoite',
-        destino: 'UNIDADE SUL',
+        destino_id: fixture.destino_id,
         passageiros: 1,
         pernoite: false,
       },
@@ -115,7 +115,7 @@ test.describe.serial('Pernoite institucional', () => {
     expect((await disp.json()).conflito_horario).toBeTruthy()
 
     const conflitoApos = await criarReserva(
-      api, hOp, fixture.veiculo_id, meio.toISOString(), meioFim.toISOString(), 'E2EFX Conflito pernoite',
+      api, hOp, fixture.veiculo_id, meio.toISOString(), meioFim.toISOString(), 'E2EFX Conflito pernoite', fixture.destino_id,
     )
     expect(conflitoApos.status).toBe(400)
 

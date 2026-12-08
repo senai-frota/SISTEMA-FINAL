@@ -19,9 +19,15 @@ Administradores **não criam reservas**. A API responde 403: *“Administradores
 
 ## Acesso
 
-Login igual ao funcionário (matrícula + senha). Rotas exclusivas: Aprovações, Usuários, Setores, CNH pendentes, Termos pendentes, Relatórios, Calendário, Auditoria. O painel (`/`) mostra o dashboard administrativo (pendências, frota, alertas críticos).
+Login igual ao funcionário (matrícula + senha). Rotas exclusivas: Aprovações, Usuários, Setores, Destinos, CNH pendentes, Termos pendentes, Relatórios, Calendário, Auditoria. O painel (`/`) mostra o dashboard administrativo (pendências, frota, alertas críticos).
 
 Django Admin (`/admin/`): existe e exige superusuário/`is_admin`. Use com cuidado; a operação cotidiana é a SPA.
+
+## Gestão de destinos (`/destinos`)
+
+Cadastro exclusivo de administradores dos locais disponíveis na solicitação de reserva. Campos: nome (único sem diferenciar maiúsculas/minúsculas) e ativo/inativo.
+
+Destinos inativos **não** aparecem para novas reservas. Desativar **não** apaga reservas anteriores: o texto do destino permanece no histórico da reserva. Não há exclusão destrutiva pela API. Detalhes: [DESTINOS.md](../DESTINOS.md).
 
 ## Gestão de setores (`/setores`)
 

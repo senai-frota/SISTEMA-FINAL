@@ -97,10 +97,20 @@ Content-Type: application/json
   "turno": "manha",
   "data": "2026-11-02",
   "motivo": "VISITA TECNICA",
-  "destino": "UNIDADE NORTE",
+  "destino_id": 1,
   "passageiros": 2
 }
 ```
+
+Destinos (cadastro administrável):
+
+| Método | Caminho | Quem |
+|---|---|---|
+| GET | `/reservas/destinos/?ativo=true` | autenticado (não-admin vê só ativos) |
+| POST | `/reservas/destinos/` | admin |
+| GET PATCH | `/reservas/destinos/<id>/` | GET autenticado; PATCH admin |
+
+Criação/atualização de reserva exige `destino_id` de destino **ativo**. O campo textual `destino` na resposta é o snapshot histórico.
 
 ## Vistorias
 

@@ -55,7 +55,7 @@ test.describe.serial('Destino obrigatório e calendário de disponibilidade', ()
     const bodySem = await semDestino.json()
     expect(JSON.stringify(bodySem)).toMatch(/destino/i)
 
-    const r1 = await criarReserva(api, hOp, fixture.veiculo_id, inicio, fim, 'E2EFX Agenda')
+    const r1 = await criarReserva(api, hOp, fixture.veiculo_id, inicio, fim, 'E2EFX Agenda', fixture.destino_id)
     expect(r1.status).toBe(201)
 
     const agendaPendente = await api.get(
@@ -109,13 +109,13 @@ test.describe.serial('Destino obrigatório e calendário de disponibilidade', ()
 
     // Sem destino: bloqueia submissão
     await page.getByLabel('Motivo').fill('E2EFX UI reserva')
-    await page.getByTestId('campo-destino').fill('')
+    await page.getByTestId('campo-destino').selectOption({ label: 'Selecione o destino' })
     await page.getByRole('button', { name: /Solicitar reserva/i }).click()
     const destinoInput = page.getByTestId('campo-destino')
     const validity = await destinoInput.evaluate((el) => el.validationMessage)
     expect(validity.length).toBeGreaterThan(0)
 
-    await page.getByTestId('campo-destino').fill('UNIDADE SUL E2E')
+    await page.getByTestId('campo-destino').selectOption({ value: String(fixture.destino_id) })
     await page.getByTestId('avail-date').fill(dia)
     await expect(page.getByTestId('avail-picker').getByText('Livre').first()).toBeVisible({ timeout: 15000 })
 
@@ -146,6 +146,7 @@ test.describe.serial('Destino obrigatório e calendário de disponibilidade', ()
       `${dia}T08:00:00`,
       `${dia}T09:00:00`,
       'E2EFX Segunda pendente UI',
+      fixture.destino_id,
     )
     expect(segunda.status).toBe(201)
 
@@ -154,7 +155,10 @@ test.describe.serial('Destino obrigatório e calendário de disponibilidade', ()
     const hAdm = authHeaders(admin)
     const lista = await api.get('/api/reservas/?page_size=50', { headers: hOp })
     const reservas = (await lista.json()).results || []
-    const criadaUi = reservas.find((r) => (r.destino || '').includes('UNIDADE SUL E2E'))
+    const criadaUi = reservas.find((r) => (
+      r.destino_id === fixture.destino_id
+      && (r.motivo || '').toUpperCase().includes('E2EFX UI RESERVA')
+    ))
     expect(criadaUi?.id).toBeTruthy()
 
     const aprovar = await api.patch(`/api/reservas/${criadaUi.id}/aprovar/`, {
@@ -179,10 +183,11 @@ test.describe.serial('Destino obrigatório e calendário de disponibilidade', ()
       `${dia}T08:00:00`,
       `${dia}T09:00:00`,
       'E2EFX Conflito UI',
+      fixture.destino_id,
     )
     expect(conflito.status).toBe(400)
 
     await page.getByRole('link', { name: /Reservas/i }).first().click()
-    await expect(page.getByText(/UNIDADE SUL E2E|E2EFX UI reserva/i).first()).toBeVisible()
+    await expect(page.getByText(/E2EFX Destino|E2EFX UI reserva/i).first()).toBeVisible()
   })
 })

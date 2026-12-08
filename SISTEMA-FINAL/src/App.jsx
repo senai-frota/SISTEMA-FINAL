@@ -19,6 +19,7 @@ import TermosAdmin from './pages/TermosAdmin'
 import Auditoria from './pages/Auditoria'
 import RecuperacaoSenha from './pages/RecuperacaoSenha'
 import Setores from './pages/Setores'
+import Destinos from './pages/Destinos'
 
 function EntradaPeloDashboard() {
   const { user, loading, precisaDefinirSenha } = useAuth()
@@ -61,6 +62,8 @@ export default function App() {
             <Route path="/aprovacoes" element={<ProtectedRoute adminOnly><Aprovacoes /></ProtectedRoute>} />
             <Route path="/usuarios" element={<ProtectedRoute adminOnly><Usuarios /></ProtectedRoute>} />
             <Route path="/setores" element={<ProtectedRoute adminOnly><Setores /></ProtectedRoute>} />
+            <Route path="/destinos" element={<ProtectedRoute adminOnly><Destinos /></ProtectedRoute>} />
+
             <Route path="/cnh-pendentes" element={<ProtectedRoute adminOnly><CnhAdmin /></ProtectedRoute>} />
             <Route path="/termos-pendentes" element={<ProtectedRoute adminOnly><TermosAdmin /></ProtectedRoute>} />
             <Route path="/relatorios" element={<ProtectedRoute adminOnly><Relatorios /></ProtectedRoute>} />

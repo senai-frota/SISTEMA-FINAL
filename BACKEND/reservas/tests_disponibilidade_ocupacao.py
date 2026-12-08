@@ -8,7 +8,7 @@ from rest_framework.test import APITestCase
 
 from reservas.models import Reserva
 from reservas.serializers import MSG_APROVACAO_CONFLITO
-from reservas.tests import _make_cnh, _make_termo, _veiculo
+from reservas.tests import _destino, _make_cnh, _make_termo, _veiculo
 
 Usuario = get_user_model()
 
@@ -29,6 +29,7 @@ class DisponibilidadeOcupacaoConfirmadaTests(APITestCase):
         _make_termo(self.u1, admin=self.admin, cpf_suffix='1')
         _make_termo(self.u2, admin=self.admin, cpf_suffix='2')
         self.veiculo = _veiculo('OCC1A23')
+        self.destino = _destino()
         self.dia = timezone.localdate() + timedelta(days=5)
         tz = timezone.get_current_timezone()
         self.inicio = timezone.make_aware(datetime.combine(self.dia, time(10, 0)), tz)
@@ -55,7 +56,7 @@ class DisponibilidadeOcupacaoConfirmadaTests(APITestCase):
             'data_inicio': self.inicio.isoformat(),
             'data_fim': self.fim.isoformat(),
             'motivo': 'Solicitacao',
-            'destino': 'UNIDADE SUL',
+            'destino_id': self.destino.id,
             'passageiros': 1,
         }
         body.update(extra)

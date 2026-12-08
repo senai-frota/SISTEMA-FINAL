@@ -12,6 +12,7 @@ import {
   Shield,
   KeyRound,
   Building2,
+  MapPin,
   LogOut,
   Menu,
   X,
@@ -31,7 +32,9 @@ const NAV_ITEMS = [
   { to: '/aprovacoes', label: 'Aprovações', icon: ClipboardCheck, adminOnly: true, bottom: true },
   { to: '/usuarios', label: 'Usuários', icon: Users, adminOnly: true },
   { to: '/setores', label: 'Setores', icon: Building2, adminOnly: true },
+  { to: '/destinos', label: 'Destinos', icon: MapPin, adminOnly: true },
   { to: '/recuperacao-senha', label: 'Recuperação', icon: KeyRound, adminOnly: true },
+
   { to: '/cnh-pendentes', label: 'CNH pendentes', icon: IdCard, adminOnly: true },
   { to: '/termos-pendentes', label: 'Termos pendentes', icon: FileText, adminOnly: true },
   { to: '/relatorios', label: 'Relatórios', icon: BarChart3, adminOnly: true },
@@ -47,7 +50,9 @@ const PAGE_META = {
   '/aprovacoes': { title: 'Aprovações', subtitle: 'Solicitações pendentes' },
   '/usuarios': { title: 'Usuários', subtitle: 'Contas e permissões' },
   '/setores': { title: 'Setores', subtitle: 'Cadastro organizacional' },
+  '/destinos': { title: 'Destinos', subtitle: 'Locais para reservas' },
   '/recuperacao-senha': { title: 'Recuperação de senha', subtitle: 'Solicitações e códigos de uso único' },
+
   '/cnh-pendentes': { title: 'CNH pendentes', subtitle: 'Análise documental' },
   '/termos-pendentes': { title: 'Termos pendentes', subtitle: 'Análise documental' },
   '/relatorios': { title: 'Relatórios', subtitle: 'Indicadores e exportações' },

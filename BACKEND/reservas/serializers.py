@@ -8,7 +8,7 @@ from termos.models import usuario_possui_termo_valido
 from termos.services_conta import sincronizar_status_conta, resumo_termo_usuario
 from usuarios.text_utils import aplicar_maiusculas
 from auditoria.services import exigir_justificativa
-from .models import AutorizacaoCheckinAntecipado, Reserva
+from .models import AutorizacaoCheckinAntecipado, Destino, Reserva, normalizar_nome_destino
 
 # Janela máxima: reserva até 14 dias à frente (inclusive).
 ANTECEDENCIA_MAXIMA_DIAS = 14
@@ -32,7 +32,13 @@ MSG_PERNOITE_TURNO = (
 MSG_FIM_ANTECEDENCIA = (
     'A data de devolução não pode ultrapassar 14 dias à frente.'
 )
-MSG_DESTINO_OBRIGATORIO = 'Informe o destino da reserva.'
+MSG_DESTINO_OBRIGATORIO = 'Selecione o destino da reserva.'
+MSG_DESTINO_INATIVO = 'Este destino não está disponível para novas reservas.'
+MSG_DESTINO_INEXISTENTE = 'Destino não encontrado.'
+MSG_DESTINO_TEXTO_LIVRE = (
+    'O destino deve ser selecionado a partir do cadastro administrativo '
+    '(envie destino_id).'
+)
 MSG_CONFLITO_OCUPACAO = (
     'Este veículo já possui uma reserva confirmada no período solicitado.'
 )
@@ -45,19 +51,52 @@ MSG_APROVACAO_CONFLITO = (
 STATUS_OCUPACAO_CONFIRMADA = ('aprovada', 'em_andamento')
 
 
-def validar_destino(valor, *, obrigatorio=True):
+class DestinoSerializer(serializers.ModelSerializer):
+    reservas_count = serializers.IntegerField(read_only=True, required=False)
+
+    class Meta:
+        model = Destino
+        fields = [
+            'id', 'nome', 'ativo', 'reservas_count',
+            'criado_em', 'atualizado_em',
+        ]
+        read_only_fields = ['id', 'criado_em', 'atualizado_em', 'reservas_count']
+
+    def validate_nome(self, value):
+        nome = ' '.join((value or '').strip().split())
+        if not nome:
+            raise serializers.ValidationError('Informe o nome do destino.')
+        chave = normalizar_nome_destino(nome)
+        qs = Destino.objects.filter(nome_normalizado=chave)
+        if self.instance is not None:
+            qs = qs.exclude(pk=self.instance.pk)
+        if qs.exists():
+            raise serializers.ValidationError(
+                'Já existe um destino com este nome (sem diferenciar maiúsculas/minúsculas).'
+            )
+        return nome
+
+
+def resolver_destino_cadastro(destino_id, *, instance=None):
     """
-    Destino obrigatório em novas reservas.
-    Rejeita None, vazio e espaços. Registros legados sem destino
-    continuam legíveis; a obrigatoriedade vale na escrita.
+    Resolve e valida o Destino ativo para novas reservas.
+    Retorna a instância Destino.
     """
-    if valor is None:
-        texto = ''
-    else:
-        texto = str(valor).strip()
-    if obrigatorio and not texto:
-        raise serializers.ValidationError(MSG_DESTINO_OBRIGATORIO)
-    return texto or None
+    if destino_id is None:
+        raise serializers.ValidationError({'destino_id': [MSG_DESTINO_OBRIGATORIO]})
+    try:
+        pk = int(destino_id)
+    except (TypeError, ValueError):
+        raise serializers.ValidationError({'destino_id': [MSG_DESTINO_INEXISTENTE]})
+    try:
+        destino = Destino.objects.get(pk=pk)
+    except Destino.DoesNotExist:
+        raise serializers.ValidationError({'destino_id': [MSG_DESTINO_INEXISTENTE]})
+    if not destino.ativo:
+        # Permite manter o mesmo vínculo já associado à reserva na edição.
+        if instance is None or instance.destino_cadastro_id != destino.id:
+            raise serializers.ValidationError({'destino_id': [MSG_DESTINO_INATIVO]})
+    return destino
 
 
 def validar_janela_antecedencia(data_inicio, data_fim_turno=None):
@@ -169,6 +208,7 @@ class ReservaListSerializer(serializers.ModelSerializer):
     checkin_antecipado = serializers.SerializerMethodField()
     checkout_atrasado = serializers.SerializerMethodField()
     cancelamento_automatico = serializers.BooleanField(read_only=True)
+    destino_id = serializers.IntegerField(source='destino_cadastro_id', read_only=True)
 
     class Meta:
         model = Reserva
@@ -177,7 +217,8 @@ class ReservaListSerializer(serializers.ModelSerializer):
             'veiculo', 'veiculo_info', 'veiculo_placa',
             'data_inicio', 'data_fim', 'data_devolucao_real',
             'modalidade', 'modalidade_display', 'turno', 'turno_display',
-            'motivo', 'destino', 'passageiros',
+            'motivo', 'destino', 'destino_id',
+            'passageiros',
             'pernoite', 'unidade_pernoite',
             'unidade_checkin', 'unidade_checkin_display',
             'status', 'admin_aprovador', 'admin_aprovador_nome',
@@ -188,6 +229,7 @@ class ReservaListSerializer(serializers.ModelSerializer):
         read_only_fields = [
             'id', 'usuario', 'status', 'admin_aprovador',
             'data_aprovacao', 'unidade_checkin', 'motivo_cancelamento',
+            'destino', 'destino_id',
             'criado_em', 'atualizado_em'
         ]
 
@@ -220,6 +262,14 @@ class ReservaCreateSerializer(serializers.ModelSerializer):
         write_only=True,
         help_text='Data do dia da reserva (obrigatória com modalidade turno).',
     )
+    destino_id = serializers.IntegerField(
+        write_only=True,
+        required=False,
+        allow_null=True,
+        error_messages={'null': MSG_DESTINO_OBRIGATORIO},
+    )
+    # Campo legado rejeitado: não aceita texto livre como fonte do destino.
+    destino = serializers.CharField(required=False, allow_blank=True, write_only=True)
 
     class Meta:
         model = Reserva
@@ -227,7 +277,7 @@ class ReservaCreateSerializer(serializers.ModelSerializer):
             'id',
             'veiculo', 'data_inicio', 'data_fim',
             'modalidade', 'turno', 'data',
-            'motivo', 'destino', 'passageiros',
+            'motivo', 'destino', 'destino_id', 'passageiros',
             'pernoite', 'unidade_pernoite',
             'status',
         ]
@@ -238,32 +288,27 @@ class ReservaCreateSerializer(serializers.ModelSerializer):
             'data_fim': {'required': False},
             'modalidade': {'required': False},
             'turno': {'required': False},
-            'destino': {
-                'required': True,
-                'allow_blank': False,
-                'allow_null': False,
-                'error_messages': {
-                    'required': MSG_DESTINO_OBRIGATORIO,
-                    'blank': MSG_DESTINO_OBRIGATORIO,
-                    'null': MSG_DESTINO_OBRIGATORIO,
-                },
-            },
             'pernoite': {'required': False},
             'unidade_pernoite': {'required': False, 'allow_blank': True, 'allow_null': True},
         }
-
-    def validate_destino(self, value):
-        return validar_destino(value, obrigatorio=True)
 
     def validate(self, data):
         request = self.context['request']
         sincronizar_status_conta(request.user)
         request.user.refresh_from_db(fields=['is_active'])
 
-        # Garante destino mesmo se o campo vier omitido por cliente antigo.
-        if 'destino' not in data or not (data.get('destino') or '').strip():
-            raise serializers.ValidationError({'destino': [MSG_DESTINO_OBRIGATORIO]})
-        data['destino'] = validar_destino(data.get('destino'), obrigatorio=True)
+        texto_livre = data.pop('destino', serializers.empty)
+        destino_id = data.pop('destino_id', None)
+        if texto_livre is not serializers.empty and (texto_livre or '').strip():
+            # Cliente antigo enviando texto: orientar uso do catálogo.
+            raise serializers.ValidationError({
+                'destino': [MSG_DESTINO_TEXTO_LIVRE],
+                'destino_id': [MSG_DESTINO_OBRIGATORIO],
+            })
+
+        destino = resolver_destino_cadastro(destino_id)
+        data['destino_cadastro'] = destino
+        data['destino'] = destino.nome
 
         if not request.user.is_active and not request.user.is_admin:
             resumo = resumo_termo_usuario(request.user)
@@ -348,15 +393,20 @@ class ReservaCreateSerializer(serializers.ModelSerializer):
         validated_data['usuario'] = self.context['request'].user
         return super().create(validated_data)
 
+    def to_representation(self, instance):
+        return ReservaListSerializer(instance, context=self.context).data
+
 
 class ReservaUpdateSerializer(serializers.ModelSerializer):
     data = serializers.DateField(required=False, write_only=True)
+    destino_id = serializers.IntegerField(required=False, write_only=True)
+    destino = serializers.CharField(required=False, allow_blank=True, write_only=True)
 
     class Meta:
         model = Reserva
         fields = [
             'data_inicio', 'data_fim', 'modalidade', 'turno', 'data',
-            'motivo', 'destino', 'passageiros',
+            'motivo', 'destino', 'destino_id', 'passageiros',
             'pernoite', 'unidade_pernoite',
         ]
         extra_kwargs = {
@@ -364,32 +414,27 @@ class ReservaUpdateSerializer(serializers.ModelSerializer):
             'data_fim': {'required': False},
             'modalidade': {'required': False},
             'turno': {'required': False},
-            'destino': {
-                'required': False,
-                'allow_blank': False,
-                'allow_null': False,
-                'error_messages': {
-                    'required': MSG_DESTINO_OBRIGATORIO,
-                    'blank': MSG_DESTINO_OBRIGATORIO,
-                    'null': MSG_DESTINO_OBRIGATORIO,
-                },
-            },
             'pernoite': {'required': False},
             'unidade_pernoite': {'required': False, 'allow_blank': True, 'allow_null': True},
         }
-
-    def validate_destino(self, value):
-        return validar_destino(value, obrigatorio=True)
 
     def validate(self, data):
         instance = self.instance
         modalidade = data.get('modalidade', instance.modalidade)
 
-        if 'destino' in data:
-            data['destino'] = validar_destino(data.get('destino'), obrigatorio=True)
-        elif not (instance.destino or '').strip():
-            # Atualização de reserva legada sem destino: exige informar.
-            raise serializers.ValidationError({'destino': [MSG_DESTINO_OBRIGATORIO]})
+        texto_livre = data.pop('destino', serializers.empty)
+        if texto_livre is not serializers.empty and (texto_livre or '').strip():
+            raise serializers.ValidationError({
+                'destino': [MSG_DESTINO_TEXTO_LIVRE],
+                'destino_id': [MSG_DESTINO_OBRIGATORIO],
+            })
+
+        if 'destino_id' in data:
+            destino = resolver_destino_cadastro(data.pop('destino_id'), instance=instance)
+            data['destino_cadastro'] = destino
+            data['destino'] = destino.nome
+        elif not (instance.destino or '').strip() and not instance.destino_cadastro_id:
+            raise serializers.ValidationError({'destino_id': [MSG_DESTINO_OBRIGATORIO]})
 
         if modalidade == 'turno':
             turno = data.get('turno', instance.turno)
@@ -443,6 +488,9 @@ class ReservaUpdateSerializer(serializers.ModelSerializer):
 
         aplicar_maiusculas(data, ['motivo', 'destino', 'unidade_pernoite'])
         return data
+
+    def to_representation(self, instance):
+        return ReservaListSerializer(instance, context=self.context).data
 
 
 class ReservaAprovacaoSerializer(serializers.ModelSerializer):

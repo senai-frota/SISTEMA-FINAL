@@ -1,5 +1,6 @@
 from django.urls import path
 from .views import (
+    DestinoDetailView, DestinoListCreateView,
     ReservaListCreateView, ReservaDetailView,
     ReservaAprovacaoView, iniciar_reserva, finalizar_reserva,
     RelatorioCalendarioReservasView, DisponibilidadeReservaView,
@@ -9,6 +10,8 @@ from .views import (
 )
 
 urlpatterns = [
+    path('destinos/', DestinoListCreateView.as_view(), name='destino-list-create'),
+    path('destinos/<int:pk>/', DestinoDetailView.as_view(), name='destino-detail'),
     path('', ReservaListCreateView.as_view(), name='reserva-list-create'),
     path('disponibilidade/', DisponibilidadeReservaView.as_view(), name='reserva-disponibilidade'),
     path('agenda/', AgendaDisponibilidadeView.as_view(), name='reserva-agenda'),
