@@ -1,5 +1,5 @@
 [Unit]
-Description=FleetOps — rotina operacional (cancelamento automático e alertas)
+Description=Frota SENAI — rotina operacional (cancelamento automático e alertas)
 After=network.target docker.service
 Wants=docker.service
 
@@ -8,8 +8,8 @@ Type=oneshot
 # Ajuste WorkingDirectory e o caminho do compose.yaml à instalação real.
 # Não habilite este unit se o serviço Compose `rotina` já estiver em execução
 # (ele já roda `rotina_operacional --loop`).
-WorkingDirectory=/opt/fleetops
-ExecStart=/usr/bin/docker compose -f /opt/fleetops/compose.yaml exec -T backend python manage.py rotina_operacional
+WorkingDirectory=/opt/frota-senai
+ExecStart=/usr/bin/docker compose -f /opt/frota-senai/compose.yaml exec -T backend python manage.py rotina_operacional
 
 [Install]
 WantedBy=multi-user.target

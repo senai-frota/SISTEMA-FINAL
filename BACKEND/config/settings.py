@@ -1,5 +1,5 @@
 """
-Django settings for FleetOps.
+Django settings for Frota SENAI.
 """
 
 from pathlib import Path

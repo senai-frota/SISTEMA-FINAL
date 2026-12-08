@@ -1,4 +1,4 @@
-# Arquitetura do sistema — FleetOps
+# Arquitetura do sistema — Frota SENAI
 
 | Campo | Valor |
 |---|---|
@@ -13,11 +13,11 @@ Descrever os componentes, limites de confiança e decisões observáveis no repo
 
 ## Contexto
 
-O FleetOps é uma aplicação web monolítica em dois processos de entrega: API Django e SPA React. Usuários são funcionários e administradores da instituição. Integração externa comprovada: API FIPE Parallelum (consulta). E-mail e storage S3/Supabase existem no código como opção, não no Compose mínimo.
+O Frota SENAI é uma aplicação web monolítica em dois processos de entrega: API Django e SPA React. Usuários são funcionários e administradores da instituição. Integração externa comprovada: API FIPE Parallelum (consulta). E-mail e storage S3/Supabase existem no código como opção, não no Compose mínimo.
 
 ```mermaid
 flowchart TB
-  Func[Funcionário] -->|HTTP no Compose| Frota[FleetOps]
+  Func[Funcionário] -->|HTTP no Compose| Frota[Frota SENAI]
   Adm[Administrador] -->|HTTP no Compose| Frota
   Frota -->|HTTPS GET timeout 10s| Fipe[API FIPE Parallelum]
   Frota -.->|opcional desligado| SMTP[SMTP institucional]

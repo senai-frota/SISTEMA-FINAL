@@ -1,6 +1,6 @@
-# Documentação FleetOps
+# Documentação — Sistema de Gestão de Frota — SENAI
 
-Fonte editável da documentação de uso interno.
+Fonte editável da documentação de uso interno. Nome curto na interface: Frota SENAI.
 
 ## Por público
 

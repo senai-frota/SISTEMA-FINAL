@@ -1,13 +1,12 @@
 /**
- * Identidade visual SENAI (marca tipográfica institucional).
- * Mantém a API de variantes do FleetOps para não quebrar imports.
+ * Identidade tipográfica Frota SENAI (API de variantes estável).
  */
 export default function BrandLogo({
   variant = 'horizontal',
   className = '',
   alt = 'Frota SENAI',
   title = 'FROTA / SENAI',
-  subtitle = 'Gestão de veículos',
+  subtitle = 'Sistema de Gestão de Frota',
 }) {
   const isVertical = variant === 'vertical'
   const lockupClass = [

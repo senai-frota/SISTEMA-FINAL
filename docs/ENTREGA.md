@@ -1,8 +1,9 @@
-# Entrega institucional — FROTA SENAI / FleetOps
+# Entrega institucional — Sistema de Gestão de Frota — SENAI
 
 | Campo | Valor |
 |-------|--------|
-| Sistema | FROTA SENAI / FleetOps |
+| Nome oficial | Sistema de Gestão de Frota — SENAI |
+| Nome curto (UI) | Frota SENAI / FROTA / SENAI |
 | Pacote | Código-fonte + Docker Compose + documentação |
 | Estado de dados | Limpo (sem usuários, reservas, veículos ou mídia operacional) |
 | Autenticação SPA | JWT Bearer (access/refresh); Admin Django usa sessão/CSRF |
@@ -94,14 +95,22 @@ Remove dados operacionais e mídia; preserva estrutura/migrações.
 | [PERNOITE.md](PERNOITE.md) | Regra de pernoite |
 | [PENDENCIAS-DEPARTAMENTO.md](PENDENCIAS-DEPARTAMENTO.md) | Itens da TI |
 
-## 7. Limitações conhecidas
+## 7. Migrações (greenfield)
+
+Este pacote inclui **migrações consolidadas** por app Django, adequadas a instalação em banco novo (`migrate` a partir do zero).
+
+Instalações que já aplicaram o histórico incremental anterior **não** devem substituir arquivos de migração de forma improvisada: há risco de divergência de `django_migrations` e do schema. Para essas bases, a TI deve planejar instalação limpa (novo volume) ou procedimento controlado de migração — fora do escopo deste pacote.
+
+O nome interno do projeto Compose permanece `fleetops` apenas para continuidade de volumes Docker (`fleetops_*`); não é o nome do produto.
+
+## 8. Limitações conhecidas
 
 - HTTPS institucional depende de domínio/certificado da TI
 - SMTP desligado por padrão (`FROTA_EMAIL_ENABLED`)
 - Check-in de vistoria exige cliente mobile (política do sistema)
 - Tokens JWT da SPA ficam no `localStorage` (não HttpOnly) — ver ADR-001
 
-## 8. Verificação mínima pós-instalação
+## 9. Verificação mínima pós-instalação
 
 ```bash
 curl -sS -o /dev/null -w '%{http_code}\n' http://IP_OU_HOST/

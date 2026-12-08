@@ -1,4 +1,4 @@
-# FleetOps — Docker Compose
+# Frota SENAI — Docker Compose
 #
 # Implantação:
 #   [ -f .env ] || cp .env.example .env   # não sobrescreve .env existente
@@ -7,6 +7,7 @@
 #
 # NÃO use "docker compose down -v" em produção — a flag -v apaga volumes (banco e mídia).
 
+# Nome interno do projeto Compose (volumes: fleetops_*). Não é o nome do produto.
 name: fleetops
 
 services:

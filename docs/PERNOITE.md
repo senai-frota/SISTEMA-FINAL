@@ -11,7 +11,7 @@
 | `FROTA/SISTEMA-FINAL/.../ReservationFormModal.jsx` | UX de solicitação |
 | `FROTA-T/BACKEND/reservas/migrations/0001_initial.py` | Mesmos campos já consolidados (squash) |
 
-No FleetOps atual (`FROTA-T`), a mecânica **já estava no backend e no formulário**; as migrations 0003/0004 do SENAI original foram incorporadas ao `0001_initial` (não faltam colunas no banco).
+No Frota SENAI atual (`FROTA-T`), a mecânica **já estava no backend e no formulário**; as migrations 0003/0004 do SENAI original foram incorporadas ao `0001_initial` (não faltam colunas no banco).
 
 ## Regras confirmadas por código/docs
 

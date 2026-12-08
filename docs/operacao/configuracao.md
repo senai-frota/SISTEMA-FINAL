@@ -28,8 +28,8 @@ O Compose define `DB_HOST=db`, `DB_PORT=5432` e, por padrão, `DEBUG=False`, `US
 | `SECRET_KEY` | Sim | `django-insecure-change-me` | Django | `troque-por-token-urlsafe-50` |
 | `AUDITORIA_CHAVE_INTEGRIDADE` | Fortemente recomendada | igual a `SECRET_KEY` | HMAC auditoria | chave **estável** distinta |
 | `DEBUG` | `False` | `True` no settings se omitido | Django | `False` |
-| `ALLOWED_HOSTS` | Sim | localhost | Django; healthcheck precisa de localhost | `localhost,127.0.0.1,fleetops.example.local` |
-| `CSRF_TRUSTED_ORIGINS` | Admin Django | vazio | CSRF | `http://fleetops.example.local` |
+| `ALLOWED_HOSTS` | Sim | localhost | Django; healthcheck precisa de localhost | `localhost,127.0.0.1,frota.unidade.local` |
+| `CSRF_TRUSTED_ORIGINS` | Admin Django | vazio | CSRF | `http://frota.unidade.local` |
 | `CORS_ALLOWED_ORIGINS` | Sim se SPA em outra origem | localhost:3000/5173 | corsheaders | mesma origem pública |
 | `CORS_ALLOW_LAN` | Não | igual a DEBUG | regex RFC1918 :3000/:5173 | `False` em produção |
 | `USE_X_FORWARDED_HOST` | Compose: True | False | URLs atrás do proxy | `True` |

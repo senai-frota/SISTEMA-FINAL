@@ -1,5 +1,5 @@
 """
-URL configuration for FleetOps.
+URL configuration for Frota SENAI.
 """
 from django.contrib import admin
 from django.urls import path, include, re_path

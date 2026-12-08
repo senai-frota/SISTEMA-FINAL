@@ -1,4 +1,4 @@
-# Comandos de qualidade — FROTA SENAI / FleetOps
+# Comandos de qualidade — FROTA SENAI / Frota SENAI
 
 ## Frontend (`SISTEMA-FINAL`)
 

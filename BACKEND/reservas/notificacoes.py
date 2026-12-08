@@ -89,7 +89,7 @@ def tentar_enviar_email(chave, reserva, destinatarios, assunto, corpo, tipo):
 
 def notificar_checkout_atrasado(reserva):
     destinatarios = _administradores_ativos() + [reserva.usuario]
-    assunto = f'[FleetOps] Check-out atrasado · {reserva.veiculo.placa}'
+    assunto = f'[Frota SENAI] Check-out atrasado · {reserva.veiculo.placa}'
     corpo = (
         f'Reserva #{reserva.id} ({reserva.veiculo.placa}) de {reserva.usuario.nome} '
         f'ultrapassou o horário previsto de devolução e ainda não teve check-out.\n'
@@ -107,7 +107,7 @@ def notificar_checkout_atrasado(reserva):
 
 def notificar_cancelamento_automatico(reserva):
     destinatarios = _administradores_ativos() + [reserva.usuario]
-    assunto = f'[FleetOps] Reserva cancelada automaticamente · {reserva.veiculo.placa}'
+    assunto = f'[Frota SENAI] Reserva cancelada automaticamente · {reserva.veiculo.placa}'
     corpo = (
         f'Reserva #{reserva.id} ({reserva.veiculo.placa}) de {reserva.usuario.nome} '
         f'foi cancelada automaticamente por falta de check-in obrigatório.\n'

@@ -1,4 +1,4 @@
-# Implantação institucional — FROTA SENAI / FleetOps
+# Implantação institucional — FROTA SENAI / Frota SENAI
 
 Guia objetivo para o departamento instalar o sistema em servidor e disponibilizá-lo na rede ou com domínio institucional.
 
@@ -29,7 +29,7 @@ docker compose version
 ## 3. Preparação do `.env`
 
 ```bash
-cd /opt/fleetops   # ou diretório escolhido pela TI
+cd /opt/frota-senai   # ou diretório escolhido pela TI
 [ -f .env ] || cp .env.example .env
 nano .env
 ```
@@ -168,7 +168,7 @@ PostgreSQL **não** é publicado na rede do host.
 # Backup lógico do banco
 docker compose exec -T db pg_dump -U "$DB_USER" "$DB_NAME" > backup-$(date +%F).sql
 
-# Backup de mídia (no host, a partir do volume)
+# Backup de mídia (volume Compose interno "fleetops_media" — nome técnico, não do produto)
 docker run --rm -v fleetops_media:/data -v "$PWD":/backup alpine \
   tar czf /backup/media-$(date +%F).tar.gz -C /data .
 ```

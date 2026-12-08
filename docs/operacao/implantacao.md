@@ -1,4 +1,4 @@
-# Guia de implantação — FleetOps
+# Guia de implantação — Frota SENAI
 
 | Campo | Valor |
 |---|---|
@@ -20,7 +20,7 @@ Complementa [README-DOCKER.md](../../README-DOCKER.md).
 ## Preparar o servidor (recomendado, não automatizado neste repo)
 
 1. Usuário no grupo `docker`.
-2. Diretório da aplicação (exemplo genérico: `/opt/fleetops` — ajuste à política local).
+2. Diretório da aplicação (exemplo genérico: `/opt/frota-senai` — ajuste à política local).
 3. Copiar o projeto **sem** `.env` de outro ambiente.
 4. `[ -f .env ] || cp .env.example .env` e preencher chaves.
 
@@ -36,7 +36,7 @@ Ordem: `db` healthy → `backend` (espera PG, `migrate`, `collectstatic`, Gunico
 
 Este fluxo está no Compose e no entrypoint. A execução em servidor de produção **não** foi ensaiada neste repositório.
 
-Há units em `deploy/systemd/` como alternativa **sem** o container `rotina`. Não os habilite se o serviço Compose `rotina` já estiver no ar (duplicaria a rotina). Ajuste o caminho `/opt/fleetops` à instalação real.
+Há units em `deploy/systemd/` como alternativa **sem** o container `rotina`. Não os habilite se o serviço Compose `rotina` já estiver no ar (duplicaria a rotina). Ajuste o caminho `/opt/frota-senai` à instalação real.
 
 ## Pós-implantação
 

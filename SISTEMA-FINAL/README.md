@@ -1,6 +1,6 @@
-# Frontend — FleetOps
+# Frontend — Frota SENAI
 
-Interface React (Vite) do FleetOps.
+Interface React (Vite) do Frota SENAI.
 
 ```bash
 npm ci

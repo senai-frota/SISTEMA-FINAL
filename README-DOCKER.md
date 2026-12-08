@@ -1,4 +1,4 @@
-# FleetOps — implantação com Docker (Debian)
+# Frota SENAI — implantação com Docker (Debian)
 
 Guia completo: [docs/operacao/implantacao.md](docs/operacao/implantacao.md). Índice da documentação: [docs/README.md](docs/README.md).
 
@@ -27,7 +27,7 @@ Exemplo:
 # No computador intermediário (sem .env):
 rsync -a --exclude '.env' --exclude 'SISTEMA-FINAL/node_modules' \
   --exclude 'SISTEMA-FINAL/dist' --exclude '**/__pycache__' \
-  ./fleetops-public/ usuario@servidor:/opt/fleetops/
+  ./SISTEMA-FINAL-src/ usuario@servidor:/opt/frota-senai/
 ```
 
 No servidor, crie o `.env` a partir do exemplo — **não** reutilize o `.env` do PC intermediário.
@@ -42,7 +42,7 @@ No servidor, crie o `.env` a partir do exemplo — **não** reutilize o `.env` d
 ## 1. Preparar o `.env` (não sobrescrever)
 
 ```bash
-cd /opt/fleetops
+cd /opt/frota-senai
 
 # Cria .env somente se ainda não existir
 [ -f .env ] || cp .env.example .env
@@ -77,7 +77,7 @@ O Compose força `DB_HOST=db`, `DEBUG` padrão `False` e `USE_SUPABASE_STORAGE` 
 ## 2. Construir e iniciar
 
 ```bash
-cd /opt/fleetops
+cd /opt/frota-senai
 docker compose up -d --build
 ```
 
@@ -164,7 +164,7 @@ docker compose exec -T backend tar xzf - -C /app/media < media-YYYYMMDD.tar.gz
 ## 8. Atualizar sem perder dados
 
 ```bash
-cd /opt/fleetops
+cd /opt/frota-senai
 # atualize o código; preserve o arquivo .env
 docker compose up -d --build
 ```

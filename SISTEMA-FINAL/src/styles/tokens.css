@@ -1,6 +1,6 @@
 /* =========================================================
    TOKENS.CSS
-   Identidade visual SENAI aplicada ao FleetOps
+   Tokens da identidade visual SENAI (Sistema de Gestão de Frota)
    Fonte: sistema original FROTA-SENAI (tokens institucionais)
    ========================================================= */
 
@@ -178,7 +178,7 @@
   --transition-fast: 150ms ease;
   --transition-normal: 220ms ease;
 
-  /* Aliases de compatibilidade (código legado FleetOps) */
+  /* Aliases de compatibilidade (aliases legados de compatibilidade) */
   --fo-primary: var(--color-primary);
   --fo-primary-dark: var(--color-primary-hover);
   --fo-bg: var(--color-bg);

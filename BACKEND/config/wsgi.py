@@ -1,5 +1,5 @@
 """
-WSGI config for FleetOps.
+WSGI config for Frota SENAI.
 """
 
 import os

@@ -1,163 +1,90 @@
-# FleetOps
+# Sistema de Gestão de Frota — SENAI
 
-Aplicação web para gestão de frota corporativa: reserva de veículos, aprovação administrativa, check-in/check-out com vistoria fotográfica, controle de CNH e termo de responsabilidade, relatórios e trilha de auditoria.
+Aplicação web institucional para gestão da frota de veículos do SENAI: solicitação e aprovação de reservas, check-in/check-out com vistoria fotográfica, controle de CNH e termo de responsabilidade, relatórios e trilha de auditoria.
 
-## Problema
+| | |
+|---|---|
+| Nome oficial | Sistema de Gestão de Frota — SENAI |
+| Nome curto na interface | Frota SENAI / FROTA / SENAI |
+| Frontend | React 18 + Vite 5 (`SISTEMA-FINAL/`) |
+| Backend | Django 5.2 + DRF (`BACKEND/`) |
+| Banco | PostgreSQL 16 (Compose) |
+| Fuso | `America/Sao_Paulo` |
+| Classificação | Uso interno |
 
-Empresas que compartilham veículos entre setores precisam de um fluxo claro de solicitação, autorização, retirada e devolução — com histórico auditável e documentos do condutor sob controle. O FleetOps concentra esse processo em uma única aplicação web responsiva.
+Documentação: **[docs/README.md](docs/README.md)** · Entrega: **[docs/ENTREGA.md](docs/ENTREGA.md)**
+
+## Escopo
+
+Funcionários autenticados (matrícula e senha) solicitam veículos; administradores aprovam; a retirada e a devolução exigem vistoria fotográfica no celular. Há trilha de auditoria com integridade encadeada.
+
+**Não implementado:** telemetria GPS obrigatória, aplicativo nativo, faturamento, ERP SENAI, envio real de e-mail (código existe e permanece desligado por padrão).
 
 ## Principais funcionalidades
 
-- Autenticação por matrícula e senha (JWT), com primeiro acesso e recuperação assistida por administrador
+- Autenticação por matrícula e senha (JWT), primeiro acesso e recuperação assistida por administrador
 - Cadastro de veículos, galeria de fotos e consulta auxiliar FIPE (opcional)
-- Reservas por horário ou turno, com aprovação/negação justificada
-- Check-in e check-out com vistoria fotográfica e quilometragem
+- Reservas por horário ou turno, com destino obrigatório e aprovação/negação justificada
+- Agenda de disponibilidade (ocupação apenas por reservas aprovadas ou em andamento)
+- Pernoite institucional (flag + unidade; só em horário personalizado)
+- Check-in e check-out com vistoria fotográfica e quilometragem (mobile)
 - CNH e termo de responsabilidade com fluxo de aprovação
-- Catálogo administrativo de **setores** (vínculo de usuários; desativação condicionada)
-- Relatórios exportáveis e painel de auditoria com integridade encadeada
-- Rotina operacional (cancelamentos automáticos e alertas)
-
-## Tecnologias
-
-| Camada | Stack |
-|---|---|
-| Frontend | React 18, Vite 5, React Router |
-| Backend | Django 5.2, Django REST Framework, SimpleJWT |
-| Banco | PostgreSQL 16 |
-| Entrega | Docker Compose, Nginx, Gunicorn |
+- Catálogo de setores, relatórios exportáveis e auditoria
 
 ## Arquitetura
 
 ```mermaid
 flowchart LR
-  Browser[Navegador SPA] -->|HTTP| Nginx
-  Nginx -->|/api /admin| Gunicorn[Gunicorn Django]
-  Nginx -->|/| SPA[Arquivos estáticos]
-  Nginx -->|/media| Media[Volume de mídia]
-  Gunicorn --> PG[(PostgreSQL)]
+  Navegador[Navegador SPA] -->|HTTP /api /admin /media /static| Nginx
+  Nginx --> Django[Gunicorn Django]
+  Django --> PG[(PostgreSQL)]
+  Django --> Disco[Volume media]
   Rotina[Serviço rotina] --> PG
-  Gunicorn -.->|opcional| FIPE[API FIPE]
+  Django -.->|opcional HTTPS| FIPE[API FIPE Parallelum]
 ```
+
+O `compose.yaml` publica HTTP (`listen 80`). TLS não está embutido no Compose. Serviços: `db`, `backend`, `rotina`, `web`.
 
 ## Estrutura do repositório
 
 ```
-fleetops-public/
 ├── BACKEND/           # API Django
 ├── SISTEMA-FINAL/     # SPA React
 ├── nginx/             # Configuração do proxy
 ├── docs/              # Documentação detalhada
 ├── compose.yaml       # Ambiente Docker
-├── .env.example       # Modelo de variáveis
-└── README-DOCKER.md   # Operação Docker em profundidade
+├── .env.example       # Modelo de variáveis (sem segredos)
+└── README-DOCKER.md   # Operação Docker
 ```
 
-## Pré-requisitos
-
-- Docker Engine e Docker Compose v2
-- Ou, para desenvolvimento local: Python 3.12+, Node.js 20+, PostgreSQL 16
-
-## Configuração
+## Configuração e inicialização
 
 ```bash
 cp .env.example .env
-# Edite: SECRET_KEY, AUDITORIA_CHAVE_INTEGRIDADE, DB_PASSWORD,
-#        ALLOWED_HOSTS, CSRF_TRUSTED_ORIGINS, CORS_ALLOWED_ORIGINS, HTTP_PORT
-```
-
-Gere segredos fortes:
-
-```bash
+# Preencha: SECRET_KEY, AUDITORIA_CHAVE_INTEGRIDADE, DB_PASSWORD,
+#           ACCESS_HOSTS (IP/hostname), CSRF/CORS, HTTP_PORT
 python3 -c "import secrets; print(secrets.token_urlsafe(50))"
-```
-
-Não versione o arquivo `.env`.
-
-## Inicialização com Docker Compose
-
-```bash
 docker compose up -d --build
 ```
 
-Serviços: `db`, `backend`, `rotina`, `web`. Acesse `http://localhost:${HTTP_PORT:-80}/`.
-
-**Não** use `docker compose down -v` se quiser preservar banco e mídia.
-
-### Primeiro administrador
-
-O sistema inicia **sem usuários**. Crie o administrador inicial manualmente:
+Primeiro administrador (banco sem usuários):
 
 ```bash
 docker compose exec backend python manage.py criar_admin_inicial \
-  --matricula 000001 \
-  --nome "Administrador" \
-  --password 'SENHA_FORTE_AQUI'
+  --matricula <MATRICULA> --nome "<NOME>" --password '<SENHA_FORTE>'
 ```
 
-Alternativa: `createsuperuser` interativo do Django.
+Guia completo: [docs/IMPLANTACAO-INSTITUCIONAL.md](docs/IMPLANTACAO-INSTITUCIONAL.md).
 
-Depois disso, cadastre setores, usuários e veículos pela própria interface.
+## Migrações
 
-## Desenvolvimento local
+Este repositório usa **migrações consolidadas** adequadas a instalação **greenfield** (banco novo). Instalações antigas que aplicaram séries incrementais anteriores não devem trocar o histórico de migrações improvisadamente — planeje instalação limpa ou procedimento específico de migração com a TI.
 
-```bash
-# Backend
-cd BACKEND
-python3 -m venv .venv && . .venv/bin/activate
-pip install -r requirements.txt
-cp ../.env.example .env   # ajuste DB_* para o PostgreSQL local
-python manage.py migrate
-python manage.py criar_admin_inicial --matricula 000001 --nome Admin --password 'SENHA_FORTE'
-python manage.py runserver 0.0.0.0:8000
-```
+## Identidade
 
-```bash
-# Frontend
-cd SISTEMA-FINAL
-npm ci
-npm run dev    # http://localhost:5173
-```
-
-## Testes
-
-```bash
-# Backend (banco isolado)
-cd BACKEND && . .venv/bin/activate
-python manage.py test --settings=config.test_settings
-
-# Frontend
-cd SISTEMA-FINAL && npm test && npm run build
-```
-
-## Segurança (resumo)
-
-- Defina `DEBUG=False` e segredos próprios em qualquer ambiente compartilhado
-- JWT no frontend (armazenamento em memória/local conforme implementação atual) — trate a rede como não confiável
-- Uploads em `/media/` passam pelo Django: exigem JWT ou link assinado de curta duração (CNH, termos, vistorias e fotos de veículos)
-- Recuperação de senha usa códigos de uso único aprovados por administrador (sem e-mail automático por padrão)
-- Este repositório é adequado a **demonstração e avaliação técnica**; exposição pública na internet exige hardening adicional (TLS, backup, monitoramento, política de mídia)
-
-Detalhes: [docs/seguranca/checklist.md](docs/seguranca/checklist.md).
-
-## Documentação
-
-Índice completo em [docs/README.md](docs/README.md).
-
-## Limitações conhecidas
-
-- E-mail operacional desligado por padrão (`FROTA_EMAIL_ENABLED`)
-- Sem aplicativo nativo; a vistoria é pensada para o navegador no celular
-- Sem telemetria GPS obrigatória nem integração ERP/faturamento
-- Consulta FIPE depende de serviço externo (falha → HTTP 503; cadastro manual permanece possível)
+A identidade oficial do produto é **Sistema de Gestão de Frota — SENAI**.  
+Arquivos em `IDENTIDADE/extracted/` são material histórico de referência visual antiga e **não** definem a marca do produto entregue.
 
 ## Licença
 
-Copyright © 2026 Humberto Gabriel Bezerra de Oliveira. Todos os direitos reservados.
-
-Este projeto está disponível **exclusivamente para avaliação e estudo pessoal**, conforme o arquivo [LICENSE](LICENSE).
-
-- É permitido visualizar, baixar e executar o sistema em ambiente de estudo/avaliação.
-- Não é autorizado uso comercial, exploração econômica, modificação, redistribuição, sublicenciamento ou venda.
-- A publicação no GitHub não transfere a propriedade do código nem concede direitos além dos expressamente previstos na licença.
-
-Qualquer outra autorização deve ser concedida expressamente pelo titular.
+Ver [LICENSE](LICENSE).

@@ -94,7 +94,7 @@ def _aba(wb, titulo, cabecalhos, linhas):
 
 def _aba_resumo(ws, indicadores, usuario, contagens):
     ws.title = 'Resumo'
-    ws['A1'] = 'Relatório administrativo — FleetOps'
+    ws['A1'] = 'Relatório administrativo — Frota SENAI'
     ws['A1'].font = Font(bold=True, size=14)
     linhas = [
         ('Gerado em', timezone.now()),

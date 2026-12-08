@@ -1,5 +1,5 @@
 """
-Configuração de produção HTTPS para FleetOps / FROTA SENAI.
+Configuração de produção HTTPS para Frota SENAI / FROTA SENAI.
 
 Uso (somente com TLS real no proxy):
   DJANGO_SETTINGS_MODULE=config.production

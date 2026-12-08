@@ -1,5 +1,5 @@
 [Unit]
-Description=FleetOps — timer da rotina operacional (a cada minuto)
+Description=Frota SENAI — timer da rotina operacional (a cada minuto)
 
 [Timer]
 OnBootSec=2min

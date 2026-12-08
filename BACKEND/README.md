@@ -1,6 +1,6 @@
-# Backend — FleetOps
+# Backend — Frota SENAI
 
-API Django REST Framework do FleetOps.
+API Django REST Framework do Frota SENAI.
 
 ```bash
 python manage.py migrate

@@ -20,7 +20,7 @@ from django.views import View
 from rest_framework_simplejwt.authentication import JWTAuthentication
 from rest_framework_simplejwt.exceptions import InvalidToken, AuthenticationFailed
 
-_SALT = 'fleetops.media.v1'
+_SALT = 'fleetops.media.v1'  # Salt técnico histórico; NÃO alterar (URLs assinadas existentes)
 _DEFAULT_MAX_AGE = 3600  # 1 hora
 
 

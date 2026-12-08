@@ -1,5 +1,5 @@
 """
-ASGI config for FleetOps.
+ASGI config for Frota SENAI.
 """
 
 import os
