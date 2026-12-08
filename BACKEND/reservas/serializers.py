@@ -32,6 +32,32 @@ MSG_PERNOITE_TURNO = (
 MSG_FIM_ANTECEDENCIA = (
     'A data de devolução não pode ultrapassar 14 dias à frente.'
 )
+MSG_DESTINO_OBRIGATORIO = 'Informe o destino da reserva.'
+MSG_CONFLITO_OCUPACAO = (
+    'Este veículo já possui uma reserva confirmada no período solicitado.'
+)
+MSG_APROVACAO_CONFLITO = (
+    'Não é possível aprovar: já existe reserva aprovada ou em andamento '
+    'neste horário. Ajuste o período ou recuse a solicitação.'
+)
+# Somente ocupação confirmada bloqueia disponibilidade/conflitos.
+# Pendente é intenção e pode coexistir até a aprovação.
+STATUS_OCUPACAO_CONFIRMADA = ('aprovada', 'em_andamento')
+
+
+def validar_destino(valor, *, obrigatorio=True):
+    """
+    Destino obrigatório em novas reservas.
+    Rejeita None, vazio e espaços. Registros legados sem destino
+    continuam legíveis; a obrigatoriedade vale na escrita.
+    """
+    if valor is None:
+        texto = ''
+    else:
+        texto = str(valor).strip()
+    if obrigatorio and not texto:
+        raise serializers.ValidationError(MSG_DESTINO_OBRIGATORIO)
+    return texto or None
 
 
 def validar_janela_antecedencia(data_inicio, data_fim_turno=None):
@@ -112,9 +138,15 @@ def montar_intervalo_turno(data_ref, turno):
 
 
 def existem_conflitos(veiculo, data_inicio, data_fim, excluir_pk=None):
+    """
+    Conflito somente com ocupação confirmada (aprovada / em_andamento).
+
+    Reservas pendentes, negadas, canceladas e concluídas não bloqueiam
+    a disponibilidade. A exclusividade do horário é garantida na aprovação.
+    """
     qs = Reserva.objects.filter(
         veiculo=veiculo,
-        status__in=['pendente', 'aprovada', 'em_andamento'],
+        status__in=STATUS_OCUPACAO_CONFIRMADA,
         data_inicio__lt=data_fim,
         data_fim__gt=data_inicio,
     )
@@ -192,24 +224,46 @@ class ReservaCreateSerializer(serializers.ModelSerializer):
     class Meta:
         model = Reserva
         fields = [
+            'id',
             'veiculo', 'data_inicio', 'data_fim',
             'modalidade', 'turno', 'data',
             'motivo', 'destino', 'passageiros',
             'pernoite', 'unidade_pernoite',
+            'status',
         ]
         extra_kwargs = {
+            'id': {'read_only': True},
+            'status': {'read_only': True},
             'data_inicio': {'required': False},
             'data_fim': {'required': False},
             'modalidade': {'required': False},
             'turno': {'required': False},
+            'destino': {
+                'required': True,
+                'allow_blank': False,
+                'allow_null': False,
+                'error_messages': {
+                    'required': MSG_DESTINO_OBRIGATORIO,
+                    'blank': MSG_DESTINO_OBRIGATORIO,
+                    'null': MSG_DESTINO_OBRIGATORIO,
+                },
+            },
             'pernoite': {'required': False},
             'unidade_pernoite': {'required': False, 'allow_blank': True, 'allow_null': True},
         }
+
+    def validate_destino(self, value):
+        return validar_destino(value, obrigatorio=True)
 
     def validate(self, data):
         request = self.context['request']
         sincronizar_status_conta(request.user)
         request.user.refresh_from_db(fields=['is_active'])
+
+        # Garante destino mesmo se o campo vier omitido por cliente antigo.
+        if 'destino' not in data or not (data.get('destino') or '').strip():
+            raise serializers.ValidationError({'destino': [MSG_DESTINO_OBRIGATORIO]})
+        data['destino'] = validar_destino(data.get('destino'), obrigatorio=True)
 
         if not request.user.is_active and not request.user.is_admin:
             resumo = resumo_termo_usuario(request.user)
@@ -285,9 +339,7 @@ class ReservaCreateSerializer(serializers.ModelSerializer):
             )
 
         if existem_conflitos(veiculo, data['data_inicio'], data['data_fim']):
-            raise serializers.ValidationError(
-                'Este veículo já possui uma reserva no período solicitado.'
-            )
+            raise serializers.ValidationError(MSG_CONFLITO_OCUPACAO)
 
         aplicar_maiusculas(data, ['motivo', 'destino', 'unidade_pernoite'])
         return data
@@ -312,13 +364,32 @@ class ReservaUpdateSerializer(serializers.ModelSerializer):
             'data_fim': {'required': False},
             'modalidade': {'required': False},
             'turno': {'required': False},
+            'destino': {
+                'required': False,
+                'allow_blank': False,
+                'allow_null': False,
+                'error_messages': {
+                    'required': MSG_DESTINO_OBRIGATORIO,
+                    'blank': MSG_DESTINO_OBRIGATORIO,
+                    'null': MSG_DESTINO_OBRIGATORIO,
+                },
+            },
             'pernoite': {'required': False},
             'unidade_pernoite': {'required': False, 'allow_blank': True, 'allow_null': True},
         }
 
+    def validate_destino(self, value):
+        return validar_destino(value, obrigatorio=True)
+
     def validate(self, data):
         instance = self.instance
         modalidade = data.get('modalidade', instance.modalidade)
+
+        if 'destino' in data:
+            data['destino'] = validar_destino(data.get('destino'), obrigatorio=True)
+        elif not (instance.destino or '').strip():
+            # Atualização de reserva legada sem destino: exige informar.
+            raise serializers.ValidationError({'destino': [MSG_DESTINO_OBRIGATORIO]})
 
         if modalidade == 'turno':
             turno = data.get('turno', instance.turno)
@@ -368,9 +439,7 @@ class ReservaUpdateSerializer(serializers.ModelSerializer):
             data['data_fim'],
             excluir_pk=instance.pk,
         ):
-            raise serializers.ValidationError(
-                'Este veículo já possui uma reserva no período solicitado.'
-            )
+            raise serializers.ValidationError(MSG_CONFLITO_OCUPACAO)
 
         aplicar_maiusculas(data, ['motivo', 'destino', 'unidade_pernoite'])
         return data
@@ -412,23 +481,47 @@ class ReservaAprovacaoSerializer(serializers.ModelSerializer):
                 instance.data_fim,
                 excluir_pk=instance.pk,
             ):
-                raise serializers.ValidationError(
-                    'Não é possível aprovar: já existe outra reserva neste horário.'
-                )
+                raise serializers.ValidationError(MSG_APROVACAO_CONFLITO)
         aplicar_maiusculas(data, ['observacao_admin'])
         return data
 
     def update(self, instance, validated_data):
-        instance.status = validated_data.get('status', instance.status)
-        instance.observacao_admin = validated_data.get(
-            'observacao_admin', instance.observacao_admin
-        )
-        instance.admin_aprovador = self.context['request'].user
-        instance.data_aprovacao = timezone.now()
-        instance.save()
-        # Aprovação NÃO altera o status do veículo.
-        # EM USO ocorre somente no check-in.
-        return instance
+        from django.db import transaction
+        from veiculos.models import Veiculo
+
+        with transaction.atomic():
+            # Bloqueia o veículo e a reserva para evitar aprovação concorrente
+            # do mesmo intervalo (duas pendentes aprovadas ao mesmo tempo).
+            Veiculo.objects.select_for_update().get(pk=instance.veiculo_id)
+            locked = (
+                Reserva.objects.select_for_update()
+                .select_related('veiculo')
+                .get(pk=instance.pk)
+            )
+            if locked.status != 'pendente':
+                raise serializers.ValidationError(
+                    'Somente reservas pendentes podem ser aprovadas ou rejeitadas.'
+                )
+
+            novo_status = validated_data.get('status', locked.status)
+            if novo_status == 'aprovada' and existem_conflitos(
+                locked.veiculo,
+                locked.data_inicio,
+                locked.data_fim,
+                excluir_pk=locked.pk,
+            ):
+                raise serializers.ValidationError(MSG_APROVACAO_CONFLITO)
+
+            locked.status = novo_status
+            locked.observacao_admin = validated_data.get(
+                'observacao_admin', locked.observacao_admin
+            )
+            locked.admin_aprovador = self.context['request'].user
+            locked.data_aprovacao = timezone.now()
+            locked.save()
+            # Aprovação NÃO altera o status do veículo.
+            # EM USO ocorre somente no check-in.
+            return locked
 
 
 class AutorizacaoCheckinSerializer(serializers.ModelSerializer):

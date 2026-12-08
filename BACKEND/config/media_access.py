@@ -164,7 +164,15 @@ class ProtectedMediaView(View):
 
         content_type, _ = mimetypes.guess_type(str(arquivo))
         response = FileResponse(arquivo.open('rb'), content_type=content_type or 'application/octet-stream')
-        response['Content-Disposition'] = f'inline; filename="{arquivo.name}"'
+        # Documentos sensíveis (CNH/termo) não devem renderizar inline na origem da SPA.
+        relativo_norm = relativo.replace('\\', '/')
+        disposition = (
+            'attachment'
+            if relativo_norm.startswith(('cnh/', 'termos/'))
+            else 'inline'
+        )
+        nome = arquivo.name.split('/')[-1]
+        response['Content-Disposition'] = f'{disposition}; filename="{nome}"'
         response['X-Content-Type-Options'] = 'nosniff'
         response['Cache-Control'] = 'private, no-store'
         return response

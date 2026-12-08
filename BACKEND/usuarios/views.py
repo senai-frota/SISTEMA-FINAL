@@ -6,6 +6,7 @@ from rest_framework import generics, permissions, status
 from rest_framework.exceptions import PermissionDenied, ValidationError
 from rest_framework.parsers import FormParser, JSONParser, MultiPartParser
 from rest_framework.response import Response
+from rest_framework.throttling import ScopedRateThrottle
 from rest_framework.views import APIView
 from rest_framework_simplejwt.views import TokenObtainPairView
 from rest_framework.decorators import api_view, permission_classes
@@ -108,6 +109,8 @@ class PendenciasAdminView(APIView):
 class CustomTokenObtainPairView(TokenObtainPairView):
     serializer_class = CustomTokenObtainPairSerializer
     permission_classes = [permissions.AllowAny]
+    throttle_classes = [ScopedRateThrottle]
+    throttle_scope = 'login'
 
 
 class PerfilView(APIView):
@@ -180,7 +183,8 @@ class RedefinirSenhaAdminView(APIView):
 class SolicitarRecuperacaoSenhaView(APIView):
     """POST /api/usuarios/recuperacao-senha/solicitar/ — público."""
     permission_classes = [permissions.AllowAny]
-    throttle_scope = None
+    throttle_classes = [ScopedRateThrottle]
+    throttle_scope = 'recuperacao'
 
     def post(self, request):
         serializer = SolicitarRecuperacaoSenhaSerializer(data=request.data)
@@ -301,6 +305,8 @@ class RejeitarRecuperacaoSenhaView(APIView):
 class RedefinirSenhaComCodigoView(APIView):
     """POST /api/usuarios/recuperacao-senha/redefinir/ — público."""
     permission_classes = [permissions.AllowAny]
+    throttle_classes = [ScopedRateThrottle]
+    throttle_scope = 'recuperacao'
 
     def post(self, request):
         serializer = RedefinirSenhaCodigoSerializer(data=request.data)

@@ -1,5 +1,6 @@
 import { useState, useEffect, useRef } from 'react'
 import { useNavigate } from 'react-router-dom'
+import { navegarInterno } from '../utils/navegacao'
 import { ArrowRight } from 'lucide-react'
 import { useAuth } from '../context/AuthContext'
 import { mensagemErroApi, errosParaFormulario, textoCampo } from '../utils/erros'
@@ -39,7 +40,7 @@ export default function Login() {
 
   useEffect(() => {
     if (authLoading || !user) return
-    navigate(precisaDefinirSenha ? '/definir-senha' : '/', { replace: true })
+    navegarInterno(navigate, precisaDefinirSenha ? '/definir-senha' : '/', { replace: true })
   }, [authLoading, user, precisaDefinirSenha, navigate])
 
   function limparFeedback() {
@@ -75,7 +76,13 @@ export default function Login() {
         )
         setLoading(false)
         submittingRef.current = false
+        return
       }
+      // Loading permanece até o redirecionamento autenticado; libera o botão se a navegação atrasar.
+      window.setTimeout(() => {
+        setLoading(false)
+        submittingRef.current = false
+      }, 4000)
     } catch (err) {
       setError(mensagemErroLogin(err, primeiroAcesso))
       setLoading(false)
@@ -166,7 +173,7 @@ export default function Login() {
         ? 'Use a matrícula, o código recebido do administrador e a nova senha.'
         : primeiroAcesso
           ? 'Informe apenas a matrícula cadastrada pelo administrador para criar sua senha.'
-          : 'Faça login para continuar.'
+          : 'Use a matrícula e a senha definidas no primeiro acesso.'
 
   const onSubmit =
     modo === MODO_SOLICITAR
@@ -176,22 +183,20 @@ export default function Login() {
         : handleLogin
 
   return (
-    <div className="login-screen fo-auth">
-      <div className="fo-auth-stripes" aria-hidden="true" />
-      <aside className="login-side" aria-label="Identidade FleetOps">
+    <div className="login-screen">
+      <aside className="login-side" aria-label="Identidade Frota SENAI">
         <div className="login-side-content">
-          <BrandLogo variant="vertical" className="login-brand-logo" />
-          <p className="login-tagline">Sua frota, sempre no controle.</p>
-          <p className="login-side-copy">
-            Solicite, aprove e acompanhe o uso dos veículos em um só lugar — com mais eficiência e
-            menos custos.
-          </p>
+          <BrandLogo
+            variant="vertical"
+            className="login-brand-logo"
+            title="Frota SENAI"
+            subtitle="Solicite, aprove e acompanhe o uso dos veículos da unidade em um só lugar."
+          />
         </div>
       </aside>
 
       <div className="login-form-wrap">
-        <form className="login-form fo-card-auth" onSubmit={onSubmit} noValidate>
-          <BrandLogo variant="horizontal" className="login-form-logo" />
+        <form className="login-form" onSubmit={onSubmit} noValidate>
           <div className="login-form-heading">
             <h2>{titulo}</h2>
             <p className="login-subtitle">{subtitulo}</p>

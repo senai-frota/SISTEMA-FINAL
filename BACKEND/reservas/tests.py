@@ -165,6 +165,7 @@ class ReservaCNHTests(APITestCase):
             'data_inicio': inicio.isoformat(),
             'data_fim': (inicio + timedelta(hours=2)).isoformat(),
             'motivo': 'Serviço',
+            'destino': 'UNIDADE SUL',
             'passageiros': 1,
         }
 
@@ -250,6 +251,7 @@ class ReservaHorarioTurnoTests(APITestCase):
             'data_inicio': inicio.isoformat(),
             'data_fim': fim.isoformat(),
             'motivo': 'Serviço',
+            'destino': 'UNIDADE SUL',
             'passageiros': 1,
         }
 
@@ -259,8 +261,16 @@ class ReservaHorarioTurnoTests(APITestCase):
         r2 = self.client.post(self.url, self._horario(14, 18), format='json')
         self.assertEqual(r2.status_code, status.HTTP_201_CREATED)
 
-    def test_mesmo_dia_com_sobreposicao(self):
-        self.client.post(self.url, self._horario(8, 12), format='json')
+    def test_mesmo_dia_com_sobreposicao_pendentes_podem_coexistir(self):
+        r1 = self.client.post(self.url, self._horario(8, 12), format='json')
+        r2 = self.client.post(self.url, self._horario(10, 14), format='json')
+        self.assertEqual(r1.status_code, status.HTTP_201_CREATED)
+        self.assertEqual(r2.status_code, status.HTTP_201_CREATED)
+
+    def test_sobreposicao_bloqueia_apos_aprovacao(self):
+        r1 = self.client.post(self.url, self._horario(8, 12), format='json')
+        self.assertEqual(r1.status_code, status.HTTP_201_CREATED)
+        Reserva.objects.filter(pk=r1.data['id']).update(status='aprovada')
         r2 = self.client.post(self.url, self._horario(10, 14), format='json')
         self.assertEqual(r2.status_code, status.HTTP_400_BAD_REQUEST)
 
@@ -271,6 +281,7 @@ class ReservaHorarioTurnoTests(APITestCase):
             'turno': 'manha',
             'data': self.dia.isoformat(),
             'motivo': 'Turno manhã',
+            'destino': 'UNIDADE SUL',
             'passageiros': 1,
         }, format='json')
         self.assertEqual(response.status_code, status.HTTP_201_CREATED)
@@ -280,14 +291,17 @@ class ReservaHorarioTurnoTests(APITestCase):
         self.assertEqual(timezone.localtime(reserva.data_inicio).hour, 6)
         self.assertEqual(timezone.localtime(reserva.data_fim).hour, 12)
 
-    def test_conflito_turno_com_horario(self):
-        self.client.post(self.url, self._horario(8, 12), format='json')
+    def test_conflito_turno_com_horario_aprovado(self):
+        r1 = self.client.post(self.url, self._horario(8, 12), format='json')
+        self.assertEqual(r1.status_code, status.HTTP_201_CREATED)
+        Reserva.objects.filter(pk=r1.data['id']).update(status='aprovada')
         r2 = self.client.post(self.url, {
             'veiculo': self.veiculo.id,
             'modalidade': 'turno',
             'turno': 'manha',
             'data': self.dia.isoformat(),
             'motivo': 'Turno',
+            'destino': 'UNIDADE SUL',
             'passageiros': 1,
         }, format='json')
         self.assertEqual(r2.status_code, status.HTTP_400_BAD_REQUEST)
@@ -305,6 +319,7 @@ class ReservaHorarioTurnoTests(APITestCase):
             'turno': turno,
             'data': timezone.localdate().isoformat(),
             'motivo': 'Turno vigente',
+            'destino': 'UNIDADE SUL',
             'passageiros': 1,
         }
 
@@ -322,15 +337,24 @@ class ReservaHorarioTurnoTests(APITestCase):
         self.assertEqual(response.status_code, status.HTTP_400_BAD_REQUEST)
         self.assertEqual(response.data['turno'][0], MSG_TURNO_ENCERRADO)
 
-    def test_turno_em_andamento_com_conflito_continua_bloqueado(self):
+    def test_turno_pendente_duplicado_pode_coexistir(self):
         with mock.patch('django.utils.timezone.now', return_value=self._agora_hoje(10)):
             primeira = self.client.post(self.url, self._turno_hoje('manha'), format='json')
             segunda = self.client.post(self.url, self._turno_hoje('manha'), format='json')
         self.assertEqual(primeira.status_code, status.HTTP_201_CREATED, primeira.data)
+        self.assertEqual(segunda.status_code, status.HTTP_201_CREATED, segunda.data)
+
+    def test_turno_aprovado_bloqueia_novo_turno(self):
+        with mock.patch('django.utils.timezone.now', return_value=self._agora_hoje(10)):
+            primeira = self.client.post(self.url, self._turno_hoje('manha'), format='json')
+            self.assertEqual(primeira.status_code, status.HTTP_201_CREATED, primeira.data)
+            Reserva.objects.filter(pk=primeira.data['id']).update(status='aprovada')
+            segunda = self.client.post(self.url, self._turno_hoje('manha'), format='json')
         self.assertEqual(segunda.status_code, status.HTTP_400_BAD_REQUEST)
 
     def test_disponibilidade_endpoint(self):
-        self.client.post(self.url, self._horario(8, 12), format='json')
+        r1 = self.client.post(self.url, self._horario(8, 12), format='json')
+        self.assertEqual(r1.status_code, status.HTTP_201_CREATED)
         payload = self._horario(14, 18)
         resp = self.client.get('/api/reservas/disponibilidade/', {
             'veiculo': self.veiculo.id,
@@ -338,7 +362,15 @@ class ReservaHorarioTurnoTests(APITestCase):
             'data_fim': payload['data_fim'],
         })
         self.assertTrue(resp.data['disponivel'])
+        # Pendente não bloqueia
         payload2 = self._horario(10, 11)
+        resp_pendente = self.client.get('/api/reservas/disponibilidade/', {
+            'veiculo': self.veiculo.id,
+            'data_inicio': payload2['data_inicio'],
+            'data_fim': payload2['data_fim'],
+        })
+        self.assertTrue(resp_pendente.data['disponivel'])
+        Reserva.objects.filter(pk=r1.data['id']).update(status='aprovada')
         resp2 = self.client.get('/api/reservas/disponibilidade/', {
             'veiculo': self.veiculo.id,
             'data_inicio': payload2['data_inicio'],
@@ -384,6 +416,7 @@ class ReservaPermissoesFluxoTests(APITestCase):
             'data_inicio': inicio.isoformat(),
             'data_fim': (inicio + timedelta(hours=2)).isoformat(),
             'motivo': 'Serviço',
+            'destino': 'UNIDADE SUL',
             'passageiros': 1,
         }, format='json')
         self.assertEqual(resp.status_code, status.HTTP_201_CREATED)
@@ -391,6 +424,24 @@ class ReservaPermissoesFluxoTests(APITestCase):
 
     def test_criacao_fica_pendente(self):
         self.assertEqual(self.reserva.status, 'pendente')
+
+    def test_criacao_retorna_id_e_status(self):
+        inicio = timezone.localtime(timezone.now()).replace(
+            hour=11, minute=0, second=0, microsecond=0
+        ) + timedelta(days=4)
+        resp = self.client.post('/api/reservas/', {
+            'veiculo': self.veiculo.id,
+            'modalidade': 'horario',
+            'data_inicio': inicio.isoformat(),
+            'data_fim': (inicio + timedelta(hours=1)).isoformat(),
+            'motivo': 'Serviço com id',
+            'destino': 'UNIDADE SUL',
+            'passageiros': 1,
+        }, format='json')
+        self.assertEqual(resp.status_code, status.HTTP_201_CREATED, resp.data)
+        self.assertIn('id', resp.data)
+        self.assertIsInstance(resp.data['id'], int)
+        self.assertEqual(resp.data.get('status'), 'pendente')
 
     def test_admin_nao_pode_criar_reserva(self):
         self.client.force_authenticate(user=self.admin)
@@ -403,6 +454,7 @@ class ReservaPermissoesFluxoTests(APITestCase):
             'data_inicio': inicio.isoformat(),
             'data_fim': (inicio + timedelta(hours=1)).isoformat(),
             'motivo': 'Admin',
+            'destino': 'UNIDADE SUL',
             'passageiros': 1,
         }, format='json')
         self.assertEqual(resp.status_code, status.HTTP_403_FORBIDDEN)
@@ -427,6 +479,7 @@ class ReservaPermissoesFluxoTests(APITestCase):
             'data_inicio': inicio.isoformat(),
             'data_fim': (inicio + timedelta(hours=1)).isoformat(),
             'motivo': 'Outro',
+            'destino': 'UNIDADE SUL',
             'passageiros': 1,
         }, format='json')
         self.client.force_authenticate(user=self.usuario)
@@ -602,6 +655,7 @@ class ReservaPernoiteTests(APITestCase):
             'data_inicio': self._aware(dia_ini, h_ini).isoformat(),
             'data_fim': self._aware(dia_fim, h_fim).isoformat(),
             'motivo': 'Viagem',
+            'destino': 'UNIDADE SUL',
             'passageiros': 1,
             'pernoite': False,
         }
@@ -689,6 +743,7 @@ class ReservaPernoiteTests(APITestCase):
             format='json',
         )
         self.assertEqual(ok.status_code, status.HTTP_201_CREATED)
+        Reserva.objects.filter(pk=ok.data['id']).update(status='aprovada')
 
         self.client.force_authenticate(user=self.outro)
         conflito = self.client.post(
@@ -701,6 +756,71 @@ class ReservaPernoiteTests(APITestCase):
             format='json',
         )
         self.assertEqual(conflito.status_code, status.HTTP_400_BAD_REQUEST)
+
+    def test_pernoite_atravessa_meia_noite_e_aprova(self):
+        """Saída 18:00 D0 → retorno 10:00 D1 (meia-noite no intervalo)."""
+        resp = self.client.post(
+            self.url,
+            self._payload(
+                self.dia, 18, self.dia2, 10,
+                motivo='Missão noturna',
+                pernoite=True,
+                unidade_pernoite='UNIDADE SUL',
+            ),
+            format='json',
+        )
+        self.assertEqual(resp.status_code, status.HTTP_201_CREATED, resp.data)
+        self.assertTrue(resp.data['pernoite'])
+        self.assertEqual(resp.data['status'], 'pendente')
+        reserva_id = resp.data['id']
+
+        # Pendente ainda não bloqueia; após aprovação o intervalo completo ocupa.
+        meio = timezone.make_aware(datetime.combine(self.dia, time(23, 0)))
+        fim_meio = meio + timedelta(hours=1)
+        disp_livre = self.client.get('/api/reservas/disponibilidade/', {
+            'veiculo': self.veiculo.id,
+            'data_inicio': meio.isoformat(),
+            'data_fim': fim_meio.isoformat(),
+        })
+        self.assertEqual(disp_livre.status_code, status.HTTP_200_OK)
+        self.assertFalse(disp_livre.data['conflito_horario'])
+
+        self.client.force_authenticate(user=self.admin)
+        aprovar = self.client.patch(
+            f'/api/reservas/{reserva_id}/aprovar/',
+            {'status': 'aprovada'},
+            format='json',
+        )
+        self.assertEqual(aprovar.status_code, status.HTTP_200_OK)
+        self.assertEqual(aprovar.data['status'], 'aprovada')
+
+        disp = self.client.get('/api/reservas/disponibilidade/', {
+            'veiculo': self.veiculo.id,
+            'data_inicio': meio.isoformat(),
+            'data_fim': fim_meio.isoformat(),
+        })
+        self.assertEqual(disp.status_code, status.HTTP_200_OK)
+        self.assertTrue(disp.data['conflito_horario'])
+
+        # Turno com pernoite deve ser rejeitado.
+        self.client.force_authenticate(user=self.usuario)
+        turno_bad = self.client.post(
+            self.url,
+            {
+                'veiculo': self.veiculo.id,
+                'modalidade': 'turno',
+                'turno': 'manha',
+                'data': self.dia2.isoformat(),
+                'motivo': 'Turno com pernoite',
+                'destino': 'UNIDADE SUL',
+                'passageiros': 1,
+                'pernoite': True,
+                'unidade_pernoite': 'UNIDADE SUL',
+            },
+            format='json',
+        )
+        self.assertEqual(turno_bad.status_code, status.HTTP_400_BAD_REQUEST)
+        self.assertIn('pernoite', turno_bad.data)
 
     def test_admin_visualiza_pernoite(self):
         self.client.post(
@@ -725,11 +845,11 @@ class ReservaPernoiteTests(APITestCase):
         from unittest.mock import patch
         from vistorias.dispositivo import FOTOS_OBRIGATORIAS
 
-        png = (
-            b'\x89PNG\r\n\x1a\n\x00\x00\x00\rIHDR\x00\x00\x00\x01\x00\x00\x00\x01'
-            b'\x08\x02\x00\x00\x00\x90wS\xde\x00\x00\x00\x0cIDATx\x9cc\xf8\x0f\x00'
-            b'\x00\x01\x01\x00\x05\x18\xd8N\x00\x00\x00\x00IEND\xaeB`\x82'
-        )
+        from io import BytesIO
+        from PIL import Image
+        buf = BytesIO()
+        Image.new('RGB', (8, 8), color=(10, 20, 30)).save(buf, format='PNG')
+        png = buf.getvalue()
         foto = lambda name: SimpleUploadedFile(name, png, content_type='image/png')
         mobile = {
             'HTTP_X_CLIENT_FORM_FACTOR': 'mobile',

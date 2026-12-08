@@ -5,10 +5,12 @@ class IsAdmin(BasePermission):
     message = 'Apenas administradores podem realizar esta ação.'
 
     def has_permission(self, request, view):
+        user = request.user
         return bool(
-            request.user
-            and request.user.is_authenticated
-            and getattr(request.user, 'is_admin', False)
+            user
+            and user.is_authenticated
+            and getattr(user, 'is_admin', False)
+            and getattr(user, 'is_active', False)
         )
 
 

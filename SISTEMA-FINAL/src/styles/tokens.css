@@ -1,139 +1,150 @@
 /* =========================================================
-   FleetOps Design System — tokens
-   Tokens visuais FleetOps.
-   Tema escuro é o padrão do produto.
+   TOKENS.CSS
+   Identidade visual SENAI aplicada ao FleetOps
+   Fonte: sistema original FROTA-SENAI (tokens institucionais)
    ========================================================= */
 
 :root {
-  color-scheme: dark;
+  color-scheme: light;
 
-  /* Marca oficial */
-  --fo-primary: #2563eb;
-  --fo-primary-dark: #1e40af;
-  --fo-bg: #0b1424;
-  --fo-surface: #1f2937;
-  --fo-sidebar: #0e1a2e;
-  --fo-text: #e5e7eb;
-  --fo-text-muted: #9ca3af;
-  --fo-border: rgba(229, 231, 235, 0.12);
-  --fo-success: #22c55e;
-  --fo-warning: #f59e0b;
-  --fo-danger: #ef4444;
-  --fo-inactive: #6b7280;
-  --fo-glow: 0 0 0 3px rgba(37, 99, 235, 0.35);
-  --fo-shadow: 0 8px 24px rgba(0, 0, 0, 0.35);
+  /* =======================================================
+     PALETA INSTITUCIONAL SENAI
+     ======================================================= */
 
-  /* Aliases usados pelo app existente */
-  --color-navy: #0e1a2e;
-  --color-navy-soft: #152238;
+  --senai-blue: #164194;
+  --senai-blue-light: #008bd2;
 
-  --color-brand: #2563eb;
-  --color-primary: var(--fo-primary);
-  --color-primary-hover: var(--fo-primary-dark);
-  --color-primary-focus: rgba(37, 99, 235, 0.35);
-  --color-primary-tint: rgba(37, 99, 235, 0.14);
+  /* Laranja institucional SENAI */
+  --senai-red: #e84910;
+  --senai-red-dark: #c83d0a;
+  --senai-red-light: #f15b2a;
+  --senai-red-tint: #fdeee8;
 
-  --color-success: var(--fo-success);
-  --color-success-bg: rgba(34, 197, 94, 0.14);
+  --senai-green: #52ae32;
+  --senai-teal: #6cc2ba;
 
-  --color-info: #60a5fa;
-  --color-info-bg: rgba(37, 99, 235, 0.16);
+  --senai-gray: #7d8085;
+  --senai-gray-light: #d9dadd;
+  --senai-gray-lighter: #f1f2f3;
+  --senai-white: #ffffff;
+  --senai-black: #34373c;
 
-  --color-accent: var(--fo-primary);
-  --color-accent-bg: rgba(37, 99, 235, 0.14);
+  /* =======================================================
+     TEMA CLARO
+     ======================================================= */
 
-  --color-danger: var(--fo-danger);
-  --color-danger-hover: #dc2626;
-  --color-danger-bg: rgba(239, 68, 68, 0.14);
+  --color-bg: #f3f5f7;
+  --color-surface: #ffffff;
+  --color-surface-alt: #eef1f5;
 
-  --color-warning: var(--fo-warning);
-  --color-warning-bg: rgba(245, 158, 11, 0.14);
+  --color-border: #d8dee7;
+  --color-border-strong: #bdc8d6;
 
-  --color-bg: var(--fo-bg);
-  --color-surface: var(--fo-surface);
-  --color-surface-alt: #162033;
-
-  --color-border: var(--fo-border);
-  --color-border-strong: rgba(229, 231, 235, 0.22);
-
-  --color-text: var(--fo-text);
-  --color-text-primary: #f8fafc;
-  --color-text-muted: var(--fo-text-muted);
-  --color-text-soft: #6b7280;
+  --color-text: #24364b;
+  --color-text-primary: #1d3047;
+  --color-text-muted: #647487;
+  --color-text-soft: #8997a6;
   --color-text-inverse: #ffffff;
 
-  --sidebar-bg: var(--fo-sidebar);
-  --sidebar-text: #f8fafc;
-  --sidebar-text-muted: rgba(229, 231, 235, 0.62);
-  --sidebar-text-soft: rgba(229, 231, 235, 0.82);
-  --sidebar-hover: rgba(255, 255, 255, 0.06);
-  --sidebar-active: #ffffff;
-  --sidebar-active-bg: var(--fo-primary);
-  --sidebar-border: var(--fo-border);
-  --sidebar-avatar-bg: rgba(255, 255, 255, 0.08);
-  --sidebar-scrim: rgba(0, 0, 0, 0.55);
+  --color-brand: var(--senai-blue);
+  --color-primary: var(--senai-red);
+  --color-primary-hover: var(--senai-red-dark);
+  --color-primary-focus: rgba(232, 73, 16, 0.20);
+  --color-primary-tint: var(--senai-red-tint);
+
+  --color-info: var(--senai-blue-light);
+  --color-success: var(--senai-green);
+  --color-accent: var(--senai-teal);
+
+  --color-danger: #b7050f;
+  --color-danger-hover: #95040c;
+  --color-danger-bg: #fdecec;
+
+  --color-warning: #a86f18;
+  --color-warning-bg: #fdf3e3;
+
+  --color-info-bg: #e8f4fb;
+  --color-success-bg: #edf8e9;
+  --color-accent-bg: #edf8f7;
+
+  --color-navy: var(--senai-blue);
+  --color-navy-soft: #1d4d9e;
+
+  /* =======================================================
+     SIDEBAR
+     ======================================================= */
+
+  --sidebar-bg: var(--senai-blue);
+  --sidebar-text: #ffffff;
+  --sidebar-text-muted: rgba(255, 255, 255, 0.70);
+  --sidebar-text-soft: rgba(255, 255, 255, 0.84);
+  --sidebar-hover: rgba(255, 255, 255, 0.10);
+  --sidebar-active: var(--senai-red);
+  --sidebar-active-bg: var(--senai-red);
+  --sidebar-border: rgba(255, 255, 255, 0.12);
+  --sidebar-avatar-bg: rgba(255, 255, 255, 0.14);
+  --sidebar-scrim: rgba(0, 0, 0, 0.45);
   --sidebar-width: 240px;
 
-  --logout-bg: transparent;
-  --logout-border: var(--fo-border);
-  --logout-text: var(--fo-text);
-  --logout-hover-bg: rgba(255, 255, 255, 0.06);
+  --logout-bg: var(--senai-red);
+  --logout-border: var(--senai-red);
+  --logout-text: #ffffff;
+  --logout-hover-bg: var(--senai-red-dark);
   --logout-hover-text: #ffffff;
 
-  --status-disponivel: var(--fo-success);
-  --status-disponivel-bg: rgba(34, 197, 94, 0.14);
+  /* =======================================================
+     STATUS — VEÍCULOS
+     ======================================================= */
 
-  --status-em_uso: var(--fo-warning);
-  --status-em_uso-bg: rgba(245, 158, 11, 0.14);
+  --status-disponivel: #3f9428;
+  --status-disponivel-bg: #edf8e9;
+  --status-em_uso: #a86f18;
+  --status-em_uso-bg: #fdf3e3;
+  --status-manutencao: #65686d;
+  --status-manutencao-bg: #e9eaec;
+  --status-inativo: #7b7e83;
+  --status-inativo-bg: #eeeeef;
 
-  --status-manutencao: var(--fo-warning);
-  --status-manutencao-bg: rgba(245, 158, 11, 0.14);
+  /* =======================================================
+     STATUS — RESERVAS / DOCUMENTOS
+     ======================================================= */
 
-  --status-inativo: var(--fo-inactive);
-  --status-inativo-bg: rgba(107, 114, 128, 0.18);
+  --status-pendente: #a86f18;
+  --status-pendente-bg: #fdf3e3;
+  --status-aprovada: var(--senai-blue);
+  --status-aprovada-bg: #e8eef8;
+  --status-aprovado: #3f9428;
+  --status-aprovado-bg: #edf8e9;
+  --status-negada: #b7050f;
+  --status-negada-bg: #fdecec;
+  --status-rejeitada: #b7050f;
+  --status-rejeitada-bg: #fdecec;
+  --status-em_andamento: #703db1;
+  --status-em_andamento-bg: #f1e9fb;
+  --status-concluida: #3f9428;
+  --status-concluida-bg: #edf8e9;
+  --status-cancelada: #65686d;
+  --status-cancelada-bg: #e9eaec;
+  --status-sem_cnh: #7b7e83;
+  --status-sem_cnh-bg: #eeeeef;
+  --status-proxima_vencimento: #a86f18;
+  --status-proxima_vencimento-bg: #fdf3e3;
+  --status-vencida: #b7050f;
+  --status-vencida-bg: #fdecec;
 
-  --status-pendente: var(--fo-warning);
-  --status-pendente-bg: rgba(245, 158, 11, 0.14);
+  --modal-overlay: rgba(15, 25, 40, 0.55);
+  --photo-remove-bg: rgba(30, 30, 30, 0.78);
 
-  --status-aprovada: var(--fo-primary);
-  --status-aprovada-bg: rgba(37, 99, 235, 0.16);
+  --login-glow-primary: rgba(0, 139, 210, 0.20);
+  --login-glow-secondary: rgba(232, 73, 16, 0.18);
 
-  --status-aprovado: var(--fo-success);
-  --status-aprovado-bg: rgba(34, 197, 94, 0.14);
+  /* =======================================================
+     TIPOGRAFIA (SENAI: Archivo + Inter)
+     ======================================================= */
 
-  --status-negada: var(--fo-danger);
-  --status-negada-bg: rgba(239, 68, 68, 0.14);
-
-  --status-rejeitada: var(--fo-danger);
-  --status-rejeitada-bg: rgba(239, 68, 68, 0.14);
-
-  --status-em_andamento: #60a5fa;
-  --status-em_andamento-bg: rgba(37, 99, 235, 0.16);
-
-  --status-concluida: var(--fo-success);
-  --status-concluida-bg: rgba(34, 197, 94, 0.14);
-
-  --status-cancelada: var(--fo-inactive);
-  --status-cancelada-bg: rgba(107, 114, 128, 0.18);
-
-  --status-sem_cnh: var(--fo-inactive);
-  --status-sem_cnh-bg: rgba(107, 114, 128, 0.18);
-
-  --status-proxima_vencimento: var(--fo-warning);
-  --status-proxima_vencimento-bg: rgba(245, 158, 11, 0.14);
-
-  --status-vencida: var(--fo-danger);
-  --status-vencida-bg: rgba(239, 68, 68, 0.14);
-
-  --modal-overlay: rgba(0, 0, 0, 0.72);
-  --photo-remove-bg: rgba(0, 0, 0, 0.82);
-
-  --login-glow-primary: rgba(37, 99, 235, 0.35);
-  --login-glow-secondary: rgba(30, 64, 175, 0.28);
-
-  --font-body: 'Montserrat', system-ui, -apple-system, 'Segoe UI', sans-serif;
-  --font-display: 'Montserrat', system-ui, -apple-system, 'Segoe UI', sans-serif;
-  --font-numeric: 'Montserrat', ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  --font-display: 'Archivo', 'Inter', system-ui, sans-serif;
+  --font-body: 'Inter', system-ui, sans-serif;
+  --font-numeric: 'Inter', ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
 
   --text-xs: 12px;
   --text-sm: 13px;
@@ -144,14 +155,14 @@
   --leading-tight: 1.25;
   --leading-body: 1.5;
 
-  --radius-sm: 8px;
-  --radius-md: 12px;
+  --radius-sm: 6px;
+  --radius-md: 10px;
   --radius-lg: 16px;
   --radius-pill: 999px;
 
-  --shadow-sm: 0 1px 2px rgba(0, 0, 0, 0.28);
-  --shadow-md: var(--fo-shadow);
-  --shadow-lg: 0 18px 40px rgba(0, 0, 0, 0.45);
+  --shadow-sm: 0 1px 2px rgba(22, 65, 148, 0.06);
+  --shadow-md: 0 4px 16px rgba(22, 65, 148, 0.08);
+  --shadow-lg: 0 12px 32px rgba(22, 65, 148, 0.14);
 
   --space-1: 4px;
   --space-2: 8px;
@@ -161,13 +172,153 @@
   --space-6: 24px;
   --space-8: 32px;
 
-  --topbar-height: 64px;
-  /* Área principal usa 100% da largura disponível (sem teto artificial). */
+  --topbar-height: 56px;
   --content-max: none;
 
-  --transition-fast: 140ms ease;
-  --transition-normal: 200ms ease;
+  --transition-fast: 150ms ease;
+  --transition-normal: 220ms ease;
+
+  /* Aliases de compatibilidade (código legado FleetOps) */
+  --fo-primary: var(--color-primary);
+  --fo-primary-dark: var(--color-primary-hover);
+  --fo-bg: var(--color-bg);
+  --fo-surface: var(--color-surface);
+  --fo-sidebar: var(--sidebar-bg);
+  --fo-text: var(--color-text);
+  --fo-text-muted: var(--color-text-muted);
+  --fo-border: var(--color-border);
+  --fo-success: var(--color-success);
+  --fo-warning: var(--color-warning);
+  --fo-danger: var(--color-danger);
+  --fo-inactive: var(--status-inativo);
+  --fo-glow: 0 0 0 3px var(--color-primary-focus);
+  --fo-shadow: var(--shadow-md);
 }
+
+
+/* =========================================================
+   TEMA ESCURO
+   ========================================================= */
+
+html.dark {
+  color-scheme: dark;
+
+  --color-bg: #0d1726;
+  --color-surface: #13243a;
+  --color-surface-alt: #192f49;
+
+  --color-border: #29415d;
+  --color-border-strong: #3a5673;
+
+  --color-text: #f1f4f8;
+  --color-text-primary: #f1f4f8;
+  --color-text-muted: #aeb9c7;
+  --color-text-soft: #8796a8;
+  --color-text-inverse: #ffffff;
+
+  --color-brand: #ffffff;
+  --color-primary: var(--senai-red);
+  --color-primary-hover: var(--senai-red-light);
+  --color-primary-focus: rgba(232, 73, 16, 0.25);
+  --color-primary-tint: #43241a;
+
+  --color-info: #36a9e1;
+  --color-success: #68c94a;
+  --color-accent: #7ccfc8;
+
+  --color-danger: #ef626a;
+  --color-danger-hover: #f47d84;
+  --color-danger-bg: #3b1b1e;
+
+  --color-warning: #e3ad45;
+  --color-warning-bg: #3a2d17;
+
+  --color-info-bg: #15354c;
+  --color-success-bg: #193b28;
+  --color-accent-bg: #183b3a;
+
+  --color-navy: #111c2b;
+  --color-navy-soft: #192f49;
+
+  --sidebar-bg: #111c2b;
+  --sidebar-text: #f4f6f8;
+  --sidebar-text-muted: rgba(244, 246, 248, 0.56);
+  --sidebar-text-soft: rgba(244, 246, 248, 0.72);
+  --sidebar-hover: rgba(255, 255, 255, 0.07);
+  --sidebar-active: var(--senai-red);
+  --sidebar-active-bg: var(--senai-red);
+  --sidebar-border: rgba(255, 255, 255, 0.08);
+  --sidebar-avatar-bg: rgba(255, 255, 255, 0.08);
+  --sidebar-scrim: rgba(0, 0, 0, 0.65);
+
+  --logout-bg: var(--senai-red);
+  --logout-border: var(--senai-red);
+  --logout-text: #ffffff;
+  --logout-hover-bg: var(--senai-red-dark);
+  --logout-hover-text: #ffffff;
+
+  --status-disponivel: #68c94a;
+  --status-disponivel-bg: #193b28;
+  --status-em_uso: #e3ad45;
+  --status-em_uso-bg: #3a2d17;
+  --status-manutencao: #b4bbc4;
+  --status-manutencao-bg: #29343f;
+  --status-inativo: #969faa;
+  --status-inativo-bg: #29343f;
+
+  --status-pendente: #e3ad45;
+  --status-pendente-bg: #3a2d17;
+  --status-aprovada: #4fa8df;
+  --status-aprovada-bg: #17354b;
+  --status-aprovado: #68c94a;
+  --status-aprovado-bg: #193b28;
+  --status-negada: #ef626a;
+  --status-negada-bg: #3b1b1e;
+  --status-rejeitada: #ef626a;
+  --status-rejeitada-bg: #3b1b1e;
+  --status-em_andamento: #b084e8;
+  --status-em_andamento-bg: #302044;
+  --status-concluida: #68c94a;
+  --status-concluida-bg: #193b28;
+  --status-cancelada: #aeb5be;
+  --status-cancelada-bg: #29343f;
+  --status-sem_cnh: #969faa;
+  --status-sem_cnh-bg: #29343f;
+  --status-proxima_vencimento: #e3ad45;
+  --status-proxima_vencimento-bg: #3a2d17;
+  --status-vencida: #ef626a;
+  --status-vencida-bg: #3b1b1e;
+
+  --modal-overlay: rgba(0, 0, 0, 0.70);
+  --photo-remove-bg: rgba(0, 0, 0, 0.82);
+
+  --login-glow-primary: rgba(0, 139, 210, 0.15);
+  --login-glow-secondary: rgba(232, 73, 16, 0.16);
+
+  --shadow-sm: 0 1px 2px rgba(0, 0, 0, 0.28);
+  --shadow-md: 0 4px 16px rgba(0, 0, 0, 0.34);
+  --shadow-lg: 0 12px 32px rgba(0, 0, 0, 0.48);
+
+  --fo-primary: var(--color-primary);
+  --fo-primary-dark: var(--color-primary-hover);
+  --fo-bg: var(--color-bg);
+  --fo-surface: var(--color-surface);
+  --fo-sidebar: var(--sidebar-bg);
+  --fo-text: var(--color-text);
+  --fo-text-muted: var(--color-text-muted);
+  --fo-border: var(--color-border);
+  --fo-success: var(--color-success);
+  --fo-warning: var(--color-warning);
+  --fo-danger: var(--color-danger);
+  --fo-inactive: var(--status-inativo);
+  --fo-glow: 0 0 0 3px var(--color-primary-focus);
+  --fo-shadow: var(--shadow-md);
+}
+
+
+/* =========================================================
+   BASE
+   ========================================================= */
 
 * {
   box-sizing: border-box;
@@ -187,6 +338,9 @@ body {
   background: var(--color-bg);
   color: var(--color-text-primary);
   -webkit-font-smoothing: antialiased;
+  transition:
+    background-color var(--transition-normal),
+    color var(--transition-normal);
 }
 
 h1,
@@ -196,7 +350,7 @@ h4 {
   font-family: var(--font-display);
   font-weight: 700;
   line-height: var(--leading-tight);
-  letter-spacing: -0.02em;
+  letter-spacing: -0.01em;
   margin: 0;
   color: var(--color-text-primary);
 }
@@ -220,10 +374,10 @@ a {
 
 ::selection {
   background: var(--color-primary);
-  color: var(--color-text-inverse);
+  color: var(--senai-white);
 }
 
 :focus-visible {
-  outline: none;
-  box-shadow: var(--fo-glow);
+  outline: 2px solid var(--color-primary);
+  outline-offset: 2px;
 }

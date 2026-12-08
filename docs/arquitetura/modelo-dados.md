@@ -58,6 +58,7 @@ Galeria; `ordem`. Limite de quantidade na view, não no banco.
 ### Reserva
 
 Status: pendente | aprovada | negada | em_andamento | concluida | cancelada.  
+Ocupação de agenda/conflito: somente `aprovada` e `em_andamento` (pendente não bloqueia horário).  
 Modalidade: horario | turno. Turnos: manha (6–12), tarde (12–18), noite (18–22).  
 `motivo_cancelamento`: usuario | admin | falta_checkin.  
 `unidade_checkin`: snapshot histórico (norte, sul, leste, oeste).  

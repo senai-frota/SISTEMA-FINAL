@@ -115,7 +115,7 @@ export default function MeuTermo() {
               </div>
               <form onSubmit={handleSubmit} className="form-grid">
                 <p className="muted-note">
-                  Assine o termo de responsabilidade FleetOps e envie o arquivo (PDF ou imagem). A renovação é anual.
+                  Assine o termo de responsabilidade da frota SENAI e envie o arquivo (PDF ou imagem). A renovação é anual.
                 </p>
                 <div className="field-row">
                   <label className="field">

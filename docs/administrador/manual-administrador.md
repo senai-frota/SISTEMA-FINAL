@@ -87,12 +87,20 @@ Indicadores filtráveis (período, veículo, usuário, status, turno) e exporta�
 - Integridade da cadeia HMAC (hash encadeado). Se `AUDITORIA_CHAVE_INTEGRIDADE` mudar, registros antigos falham na verificação.
 - Registros são **imutáveis** (update/delete bloqueados no modelo).
 
+## Primeiro acesso (instalação limpa)
+
+Se o banco não tiver usuários, a TI cria o administrador com `criar_admin_inicial` (ver [ENTREGA.md](../ENTREGA.md)). Em seguida cadastre setores, veículos e usuários reais.
+
+## Aprovação de reservas
+
+Várias solicitações **pendentes** podem coexistir no mesmo horário. Ao aprovar, o sistema revalida conflitos apenas contra reservas **aprovadas** ou **em andamento**. Em conflito, a aprovação é recusada com mensagem clara; as demais pendentes não são canceladas automaticamente.
+
 ## Cuidados e erros comuns
 
 | Situação | Orientação |
 |---|---|
 | Recusar reserva/CNH/termo sem texto | A API exige justificativa |
-| Aprovar com conflito de agenda | 400 — ajuste horários |
+| Aprovar com conflito de agenda (já há `aprovada`/`em_andamento` no período) | 400 — ajuste horários; outras pendentes não são canceladas automaticamente |
 | Trocar a chave de auditoria | Quebra a verificação de integridade de todo o histórico |
 | `docker compose down -v` | Apaga banco e mídia — **proibido** em produção |
 | Ativar e-mail | Só com SMTP institucional e `FROTA_EMAIL_ENABLED=true` (hoje desligado) |

@@ -43,7 +43,12 @@ class VistoriaListCreateView(generics.ListCreateAPIView):
         return Vistoria.objects.filter(reserva__usuario=user)
 
 
-class VistoriaDetailView(generics.RetrieveUpdateDestroyAPIView):
+class VistoriaDetailView(generics.RetrieveDestroyAPIView):
+    """
+    Vistorias são imutáveis após o registro operacional.
+    UPDATE/PATCH foi removido para impedir mass assignment / IDOR de vínculo.
+    """
+
     queryset = Vistoria.objects.all()
     serializer_class = VistoriaSerializer
     permission_classes = AuthenticatedAndPasswordSet
@@ -119,8 +124,11 @@ class FotoVistoriaDetailView(generics.RetrieveDestroyAPIView):
 
 def _salvar_fotos(vistoria, arquivos, descricoes, observacoes):
     """Cria os registros de FotoVistoria para uma vistoria."""
+    from config.uploads import validar_foto_vistoria
+
     criadas = []
     for i, arquivo in enumerate(arquivos):
+        validar_foto_vistoria(arquivo)
         descricao = descricoes[i] if i < len(descricoes) else None
         observacao = observacoes[i] if i < len(observacoes) else None
         criadas.append(

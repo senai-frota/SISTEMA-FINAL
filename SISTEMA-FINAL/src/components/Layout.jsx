@@ -16,14 +16,15 @@ import {
   Menu,
   X,
   MoreHorizontal,
+  Sun,
+  Moon,
 } from 'lucide-react'
 import { useAuth } from '../context/AuthContext'
 import AlertasOperacionais from './AlertasOperacionais'
-import BrandLogo from './BrandLogo'
 
 const NAV_ITEMS = [
   { to: '/', label: 'Painel', icon: LayoutDashboard, end: true, bottom: true },
-  { to: '/veiculos', label: 'Frota', icon: Car, bottom: true },
+  { to: '/veiculos', label: 'Veículos', icon: Car, bottom: true },
   { to: '/reservas', label: 'Minhas reservas', adminLabel: 'Reservas', icon: CalendarDays, bottom: true },
   { to: '/minha-cnh', label: 'Minha CNH', icon: IdCard, userOnly: true, bottom: true },
   { to: '/meu-termo', label: 'Meu termo', icon: FileText, userOnly: true },
@@ -38,8 +39,8 @@ const NAV_ITEMS = [
 ]
 
 const PAGE_META = {
-  '/': { title: 'Painel', subtitle: 'Visão geral da sua frota' },
-  '/veiculos': { title: 'Frota', subtitle: 'Veículos disponíveis e cadastro' },
+  '/': { title: 'Painel', subtitle: 'Visão geral da frota' },
+  '/veiculos': { title: 'Veículos', subtitle: 'Cadastro e disponibilidade' },
   '/reservas': { title: 'Reservas', subtitle: 'Agenda e acompanhamento' },
   '/minha-cnh': { title: 'Minha CNH', subtitle: 'Documento do condutor' },
   '/meu-termo': { title: 'Meu termo', subtitle: 'Termo de responsabilidade' },
@@ -50,6 +51,7 @@ const PAGE_META = {
   '/cnh-pendentes': { title: 'CNH pendentes', subtitle: 'Análise documental' },
   '/termos-pendentes': { title: 'Termos pendentes', subtitle: 'Análise documental' },
   '/relatorios': { title: 'Relatórios', subtitle: 'Indicadores e exportações' },
+  '/relatorio-calendario': { title: 'Calendário', subtitle: 'Ocupação e agenda da frota' },
   '/auditoria': { title: 'Auditoria', subtitle: 'Trilha de eventos' },
 }
 
@@ -58,12 +60,19 @@ export default function Layout({ children }) {
   const navigate = useNavigate()
   const location = useLocation()
   const [menuOpen, setMenuOpen] = useState(false)
+  const [darkMode, setDarkMode] = useState(() => localStorage.getItem('theme') === 'dark')
 
   useEffect(() => {
-    document.documentElement.classList.add('fo-theme')
-    document.documentElement.classList.remove('dark')
-    localStorage.removeItem('theme')
-  }, [])
+    const html = document.documentElement
+    html.classList.remove('fo-theme')
+    if (darkMode) {
+      html.classList.add('dark')
+      localStorage.setItem('theme', 'dark')
+    } else {
+      html.classList.remove('dark')
+      localStorage.setItem('theme', 'light')
+    }
+  }, [darkMode])
 
   useEffect(() => {
     setMenuOpen(false)
@@ -84,10 +93,10 @@ export default function Layout({ children }) {
   const pageMeta = useMemo(() => {
     const exact = PAGE_META[location.pathname]
     if (exact) return exact
-    const match = Object.entries(PAGE_META).find(([path]) =>
-      path !== '/' && location.pathname.startsWith(path)
+    const match = Object.entries(PAGE_META).find(
+      ([path]) => path !== '/' && location.pathname.startsWith(path)
     )
-    return match?.[1] || { title: 'FleetOps', subtitle: 'Sua frota, sempre no controle.' }
+    return match?.[1] || { title: 'FROTA / SENAI', subtitle: 'Gestão de veículos' }
   }, [location.pathname])
 
   function labelOf(item) {
@@ -108,10 +117,16 @@ export default function Layout({ children }) {
     .join('')
 
   return (
-    <div className="app-shell fo-app">
+    <div className="app-shell">
       <aside className={`sidebar ${menuOpen ? 'sidebar-open' : ''}`}>
         <div className="sidebar-brand">
-          <BrandLogo variant="horizontal" className="sidebar-logo" />
+          <span className="brand-mark" aria-hidden>
+            S
+          </span>
+          <div>
+            <strong>FROTA / SENAI</strong>
+            <small>Gestão de veículos</small>
+          </div>
         </div>
 
         <nav className="sidebar-nav" aria-label="Menu principal">
@@ -167,6 +182,14 @@ export default function Layout({ children }) {
             <div className="topbar-subtitle">{pageMeta.subtitle}</div>
           </div>
           <div className="topbar-spacer" />
+          <button
+            className="theme-toggle"
+            onClick={() => setDarkMode((c) => !c)}
+            aria-label={darkMode ? 'Ativar tema claro' : 'Ativar tema escuro'}
+            type="button"
+          >
+            {darkMode ? <Sun size={18} strokeWidth={1.75} aria-hidden /> : <Moon size={18} strokeWidth={1.75} aria-hidden />}
+          </button>
           <div className="topbar-user-pill" title={user?.nome || ''}>
             <span className="avatar avatar-sm">{initials || '?'}</span>
           </div>
@@ -179,7 +202,7 @@ export default function Layout({ children }) {
 
         <div className="powered-by">
           <span>Desenvolvido por </span>
-          <strong>Humberto Oliveira - humbertobezerradeoliveira@gmail.com</strong>
+          <strong>3ºDS/2026 - Humberto.O - Samuel.Sa - Samuel.So - Pedro.So</strong>
         </div>
       </div>
 

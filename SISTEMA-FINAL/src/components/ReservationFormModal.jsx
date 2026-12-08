@@ -1,19 +1,13 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useMemo, useState } from 'react'
 import api from '../services/api'
 import Modal from './Modal'
+import AvailabilityPicker from './AvailabilityPicker'
 import { errosParaFormulario, textoCampo } from '../utils/erros'
-
-const TURNOS = [
-  { value: 'manha', label: 'Manhã (06:00 – 12:00)', inicio: '06:00', fim: '12:00' },
-  { value: 'tarde', label: 'Tarde (12:00 – 18:00)', inicio: '12:00', fim: '18:00' },
-  { value: 'noite', label: 'Noite (18:00 – 22:00)', inicio: '18:00', fim: '22:00' },
-]
-
-const HORARIOS = Array.from({ length: 24 * 2 }, (_, i) => {
-  const h = String(Math.floor(i / 2)).padStart(2, '0')
-  const m = i % 2 === 0 ? '00' : '30'
-  return `${h}:${m}`
-}).filter((h) => h >= '06:00' && h <= '22:00')
+import {
+  intervaloReserva,
+  montarISO,
+  resumoPeriodo,
+} from '../utils/reservaIntervalo'
 
 function formatDateInput(date) {
   const year = date.getFullYear()
@@ -28,11 +22,6 @@ function adicionarDias(data, dias) {
   return resultado
 }
 
-function montarISO(data, hora) {
-  if (!data || !hora) return ''
-  return `${data}T${hora}:00`
-}
-
 export default function ReservationFormModal({
   veiculo,
   onClose,
@@ -43,7 +32,6 @@ export default function ReservationFormModal({
   contaMensagem = '',
 }) {
   const bloqueada = cnhBloqueada || contaBloqueada
-
   const hoje = new Date()
   const dataMaxima = formatDateInput(adicionarDias(hoje, 14))
   const dataMinima = formatDateInput(hoje)
@@ -52,9 +40,9 @@ export default function ReservationFormModal({
   const [form, setForm] = useState({
     data: dataMinima,
     data_fim: dataMinima,
-    hora_inicio: '08:00',
-    hora_fim: '12:00',
-    turno: 'manha',
+    hora_inicio: '',
+    hora_fim: '',
+    turno: '',
     motivo: '',
     destino: '',
     passageiros: 1,
@@ -70,20 +58,31 @@ export default function ReservationFormModal({
   }
 
   function intervaloAtual() {
-    if (modalidade === 'turno') {
-      const t = TURNOS.find((x) => x.value === form.turno)
-      if (!t || !form.data) return null
-      return {
-        data_inicio: montarISO(form.data, t.inicio),
-        data_fim: montarISO(form.data, t.fim),
-      }
-    }
-    const dataFim = form.pernoite ? form.data_fim : form.data
-    return {
-      data_inicio: montarISO(form.data, form.hora_inicio),
-      data_fim: montarISO(dataFim, form.hora_fim),
-    }
+    if (modalidade === 'horario' && (!form.hora_inicio || !form.hora_fim)) return null
+    if (modalidade === 'turno' && !form.turno) return null
+    return intervaloReserva({
+      modalidade,
+      data: form.data,
+      data_fim: form.data_fim,
+      hora_inicio: form.hora_inicio,
+      hora_fim: form.hora_fim,
+      turno: form.turno,
+      pernoite: form.pernoite,
+    })
   }
+
+  const resumo = useMemo(
+    () =>
+      resumoPeriodo(intervaloAtual(), {
+        pernoite: form.pernoite && modalidade === 'horario',
+        unidade: form.unidade_pernoite,
+      }),
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [
+      modalidade, form.data, form.data_fim, form.hora_inicio, form.hora_fim,
+      form.turno, form.pernoite, form.unidade_pernoite,
+    ],
+  )
 
   useEffect(() => {
     const intervalo = intervaloAtual()
@@ -105,25 +104,23 @@ export default function ReservationFormModal({
       } catch {
         if (!cancelado) setDisponibilidade(null)
       }
-    }, 300)
+    }, 250)
     return () => {
       cancelado = true
       clearTimeout(t)
     }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [
-    modalidade,
-    form.data,
-    form.data_fim,
-    form.hora_inicio,
-    form.hora_fim,
-    form.turno,
-    form.pernoite,
-    veiculo.id,
+    modalidade, form.data, form.data_fim, form.hora_inicio, form.hora_fim,
+    form.turno, form.pernoite, veiculo.id,
   ])
 
   function validarFormulario() {
     const novosErros = {}
-    if (!form.data) novosErros.data = ['Informe a data de início.']
+    if (!form.destino.trim()) {
+      novosErros.destino = ['Informe o destino da reserva.']
+    }
+    if (!form.data) novosErros.data = ['Informe a data de saída.']
     if (form.data && form.data < dataMinima) {
       novosErros.data = ['A data não pode estar no passado.']
     }
@@ -131,14 +128,17 @@ export default function ReservationFormModal({
       novosErros.data = ['A reserva só pode ser feita para datas de até 14 dias à frente.']
     }
     if (modalidade === 'horario') {
+      if (!form.hora_inicio || !form.hora_fim) {
+        novosErros.hora_fim = ['Selecione horário de saída e de retorno na agenda.']
+      }
       const dataFim = form.pernoite ? form.data_fim : form.data
       if (form.pernoite) {
-        if (!form.data_fim) novosErros.data_fim = ['Informe a data de término.']
+        if (!form.data_fim) novosErros.data_fim = ['Informe a data de retorno.']
         if (form.data_fim && form.data_fim < form.data) {
-          novosErros.data_fim = ['A data de término deve ser igual ou posterior à de início.']
+          novosErros.data_fim = ['A data de retorno deve ser igual ou posterior à de saída.']
         }
         if (form.data_fim && form.data_fim > dataMaxima) {
-          novosErros.data_fim = ['A data de término não pode ultrapassar 14 dias à frente.']
+          novosErros.data_fim = ['A data de retorno não pode ultrapassar 14 dias à frente.']
         }
         if (!form.unidade_pernoite.trim()) {
           novosErros.unidade_pernoite = [
@@ -149,21 +149,19 @@ export default function ReservationFormModal({
       const inicio = montarISO(form.data, form.hora_inicio)
       const fim = montarISO(dataFim, form.hora_fim)
       if (inicio && fim && fim <= inicio) {
-        novosErros.hora_fim = ['O horário de fim deve ser depois do início.']
+        novosErros.hora_fim = ['O horário de retorno deve ser depois da saída.']
       }
-    }
-    if (modalidade === 'turno' && form.data === formatDateInput(new Date())) {
-      const t = TURNOS.find((x) => x.value === form.turno)
-      if (t && new Date(montarISO(form.data, t.fim)) <= new Date()) {
-        novosErros.turno = ['Este turno já foi encerrado. Escolha outro turno ou data.']
-      }
+    } else if (!form.turno) {
+      novosErros.turno = ['Selecione um turno disponível.']
     }
     if (form.pernoite && modalidade === 'turno') {
       novosErros.pernoite = ['Pernoite só é permitido com horário personalizado.']
     }
     if (!form.motivo.trim()) novosErros.motivo = ['Informe o motivo da solicitação.']
     if (disponibilidade && !disponibilidade.disponivel) {
-      novosErros.non_field_errors = ['Este veículo já possui reserva neste horário.']
+      novosErros.non_field_errors = [
+        'Este intervalo acabou de ficar indisponível. Escolha outro horário.',
+      ]
     }
     return novosErros
   }
@@ -182,6 +180,7 @@ export default function ReservationFormModal({
     setSaving(true)
     setErrors({})
     try {
+      const intervalo = intervaloAtual()
       const payload =
         modalidade === 'turno'
           ? {
@@ -189,8 +188,8 @@ export default function ReservationFormModal({
               modalidade: 'turno',
               turno: form.turno,
               data: form.data,
-              motivo: form.motivo,
-              destino: form.destino,
+              motivo: form.motivo.trim(),
+              destino: form.destino.trim(),
               passageiros: Number(form.passageiros),
               pernoite: false,
               unidade_pernoite: null,
@@ -198,29 +197,36 @@ export default function ReservationFormModal({
           : {
               veiculo: veiculo.id,
               modalidade: 'horario',
-              data_inicio: montarISO(form.data, form.hora_inicio),
-              data_fim: montarISO(
-                form.pernoite ? form.data_fim : form.data,
-                form.hora_fim
-              ),
-              motivo: form.motivo,
-              destino: form.destino,
+              data_inicio: intervalo.data_inicio,
+              data_fim: intervalo.data_fim,
+              motivo: form.motivo.trim(),
+              destino: form.destino.trim(),
               passageiros: Number(form.passageiros),
               pernoite: !!form.pernoite,
-              unidade_pernoite: form.pernoite ? form.unidade_pernoite : null,
+              unidade_pernoite: form.pernoite ? form.unidade_pernoite.trim() : null,
             }
       await api.post('/reservas/', payload)
       onSaved()
     } catch (err) {
       setErrors(errosParaFormulario(err, 'Não foi possível criar a reserva. Tente novamente.'))
+      // Atualiza agenda após conflito concorrente
+      try {
+        await api.get('/reservas/agenda/', {
+          params: {
+            veiculo: veiculo.id,
+            data_inicio: form.data,
+            data_fim: form.pernoite ? form.data_fim : form.data,
+          },
+        })
+      } catch { /* ignore */ }
     } finally {
       setSaving(false)
     }
   }
 
   return (
-    <Modal title={`Reservar ${veiculo.marca} ${veiculo.modelo}`} onClose={onClose} width={560}>
-      <form onSubmit={handleSubmit} className="form-grid">
+    <Modal title={`Reservar ${veiculo.marca} ${veiculo.modelo}`} onClose={onClose} width={640}>
+      <form onSubmit={handleSubmit} className="form-grid reserva-form">
         <p className="muted-note">
           Placa {veiculo.placa} · {veiculo.capacidade} lugares · {veiculo.cor}
         </p>
@@ -230,12 +236,30 @@ export default function ReservationFormModal({
             {contaMensagem || 'Sua conta está inativa ou sem termo válido. Renove o termo antes de reservar.'}
           </div>
         )}
-
         {cnhBloqueada && (
           <div className="form-error">
             {cnhMensagem || 'Envie/atualize sua CNH antes de solicitar uma reserva.'}
           </div>
         )}
+
+        <label className="field">
+          <span>Destino <em className="req">*</em></span>
+          <input
+            value={form.destino}
+            onChange={(e) => update('destino', e.target.value)}
+            placeholder="Ex.: UNIDADE SUL"
+            required
+            disabled={bloqueada}
+            aria-required="true"
+            aria-label="Destino"
+            data-testid="campo-destino"
+          />
+          {textoCampo(errors, 'destino') ? (
+            <small className="field-error">{textoCampo(errors, 'destino')}</small>
+          ) : (
+            <small className="muted-note">Obrigatório. Informe o local da missão ou deslocamento.</small>
+          )}
+        </label>
 
         <div className="field-row">
           <label className="field">
@@ -245,6 +269,9 @@ export default function ReservationFormModal({
               onChange={(e) => {
                 const value = e.target.value
                 setModalidade(value)
+                update('hora_inicio', '')
+                update('hora_fim', '')
+                update('turno', '')
                 if (value === 'turno') {
                   update('pernoite', false)
                   update('unidade_pernoite', '')
@@ -256,161 +283,6 @@ export default function ReservationFormModal({
               <option value="turno">Turno</option>
             </select>
           </label>
-          <label className="field">
-            <span>{form.pernoite && modalidade === 'horario' ? 'Data de início' : 'Data'}</span>
-            <input
-              type="date"
-              min={dataMinima}
-              max={dataMaxima}
-              value={form.data}
-              onChange={(e) => {
-                update('data', e.target.value)
-                if (!form.pernoite || e.target.value > form.data_fim) {
-                  update('data_fim', e.target.value)
-                }
-              }}
-              required
-              disabled={bloqueada}
-            />
-            {textoCampo(errors, 'data') ? (
-              <small className="field-error">{textoCampo(errors, 'data')}</small>
-            ) : (
-              <small className="muted-note">Até 14 dias à frente, incluindo hoje.</small>
-            )}
-          </label>
-        </div>
-
-        {modalidade === 'horario' && (
-          <label className="checkbox-field">
-            <input
-              type="checkbox"
-              checked={form.pernoite}
-              disabled={bloqueada}
-              onChange={(e) => {
-                const checked = e.target.checked
-                update('pernoite', checked)
-                if (!checked) {
-                  update('unidade_pernoite', '')
-                  update('data_fim', form.data)
-                } else if (!form.data_fim || form.data_fim < form.data) {
-                  update('data_fim', form.data)
-                }
-              }}
-            />
-            <span>Pernoite (veículo permanece fora da unidade durante a noite)</span>
-          </label>
-        )}
-        {textoCampo(errors, 'pernoite') && (
-          <small className="field-error">{textoCampo(errors, 'pernoite')}</small>
-        )}
-
-        {form.pernoite && modalidade === 'horario' && (
-          <>
-            <label className="field">
-              <span>Data de término</span>
-              <input
-                type="date"
-                min={form.data || dataMinima}
-                max={dataMaxima}
-                value={form.data_fim}
-                onChange={(e) => update('data_fim', e.target.value)}
-                required
-                disabled={bloqueada}
-              />
-              {textoCampo(errors, 'data_fim') && (
-                <small className="field-error">{textoCampo(errors, 'data_fim')}</small>
-              )}
-            </label>
-
-            <label className="field">
-              <span>Unidade do pernoite</span>
-              <input
-                value={form.unidade_pernoite}
-                onChange={(e) => update('unidade_pernoite', e.target.value)}
-                placeholder="Ex.: UNIDADE SUL"
-                required
-                disabled={bloqueada}
-              />
-              {textoCampo(errors, 'unidade_pernoite') && (
-                <small className="field-error">{textoCampo(errors, 'unidade_pernoite')}</small>
-              )}
-            </label>
-          </>
-        )}
-
-        {modalidade === 'turno' ? (
-          <label className="field">
-            <span>Turno</span>
-            <select
-              value={form.turno}
-              onChange={(e) => update('turno', e.target.value)}
-              disabled={bloqueada}
-            >
-              {TURNOS.map((t) => (
-                <option key={t.value} value={t.value}>
-                  {t.label}
-                </option>
-              ))}
-            </select>
-            {textoCampo(errors, 'turno') && (
-              <small className="field-error">{textoCampo(errors, 'turno')}</small>
-            )}
-          </label>
-        ) : (
-          <div className="field-row">
-            <label className="field">
-              <span>Horário de início</span>
-              <select
-                value={form.hora_inicio}
-                onChange={(e) => update('hora_inicio', e.target.value)}
-                disabled={bloqueada}
-              >
-                {HORARIOS.map((h) => (
-                  <option key={h} value={h}>
-                    {h}
-                  </option>
-                ))}
-              </select>
-            </label>
-            <label className="field">
-              <span>Horário de fim</span>
-              <select
-                value={form.hora_fim}
-                onChange={(e) => update('hora_fim', e.target.value)}
-                disabled={bloqueada}
-              >
-                {HORARIOS.map((h) => (
-                  <option key={h} value={h}>
-                    {h}
-                  </option>
-                ))}
-              </select>
-              {textoCampo(errors, 'hora_fim') && (
-                <small className="field-error">{textoCampo(errors, 'hora_fim')}</small>
-              )}
-            </label>
-          </div>
-        )}
-
-        {disponibilidade && (
-          <p className={`muted-note ${disponibilidade.disponivel ? '' : 'field-error'}`}>
-            {disponibilidade.disponivel
-              ? 'Horário disponível para este veículo.'
-              : 'Conflito: já existe reserva neste intervalo.'}
-          </p>
-        )}
-
-        <div className="field-row">
-          <label className="field">
-            <span>Destino</span>
-            <input
-              value={form.destino}
-              onChange={(e) => update('destino', e.target.value)}
-              placeholder="Ex.: UNIDADE SUL"
-              disabled={bloqueada}
-            />
-          </label>
-
           <label className="field">
             <span>Passageiros</span>
             <input
@@ -425,8 +297,95 @@ export default function ReservationFormModal({
           </label>
         </div>
 
+        {modalidade === 'horario' && (
+          <div className="pernoite-block">
+            <label className="checkbox-field">
+              <input
+                type="checkbox"
+                checked={form.pernoite}
+                disabled={bloqueada}
+                onChange={(e) => {
+                  const checked = e.target.checked
+                  update('pernoite', checked)
+                  update('hora_inicio', '')
+                  update('hora_fim', '')
+                  if (!checked) {
+                    update('unidade_pernoite', '')
+                    update('data_fim', form.data)
+                  } else if (!form.data_fim || form.data_fim < form.data) {
+                    update('data_fim', form.data)
+                  }
+                }}
+              />
+              <span>Pernoite (veículo permanece fora da unidade durante a noite)</span>
+            </label>
+            {form.pernoite && (
+              <label className="field">
+                <span>Unidade do pernoite <em className="req">*</em></span>
+                <input
+                  value={form.unidade_pernoite}
+                  onChange={(e) => update('unidade_pernoite', e.target.value)}
+                  placeholder="Ex.: UNIDADE SUL"
+                  required
+                  disabled={bloqueada}
+                />
+                {textoCampo(errors, 'unidade_pernoite') && (
+                  <small className="field-error">{textoCampo(errors, 'unidade_pernoite')}</small>
+                )}
+              </label>
+            )}
+          </div>
+        )}
+        {textoCampo(errors, 'pernoite') && (
+          <small className="field-error">{textoCampo(errors, 'pernoite')}</small>
+        )}
+
+        <AvailabilityPicker
+          veiculoId={veiculo.id}
+          modalidade={modalidade}
+          data={form.data}
+          dataFim={form.data_fim}
+          pernoite={form.pernoite && modalidade === 'horario'}
+          horaInicio={form.hora_inicio}
+          horaFim={form.hora_fim}
+          turno={form.turno}
+          disabled={bloqueada}
+          onChangeData={(v) => {
+            update('data', v)
+            if (!form.pernoite || v > form.data_fim) update('data_fim', v)
+            update('hora_inicio', '')
+            update('hora_fim', '')
+            update('turno', '')
+          }}
+          onChangeDataFim={(v) => {
+            update('data_fim', v)
+            update('hora_fim', '')
+          }}
+          onChangeHoras={({ hora_inicio, hora_fim }) => {
+            update('hora_inicio', hora_inicio || '')
+            update('hora_fim', hora_fim || '')
+          }}
+          onChangeTurno={(t) => update('turno', t)}
+        />
+        {(textoCampo(errors, 'hora_fim') || textoCampo(errors, 'turno') || textoCampo(errors, 'data')) && (
+          <small className="field-error">
+            {textoCampo(errors, 'hora_fim') || textoCampo(errors, 'turno') || textoCampo(errors, 'data')}
+          </small>
+        )}
+
+        {resumo && (
+          <p className="pernoite-resumo" data-testid="resumo-periodo">{resumo}</p>
+        )}
+        {disponibilidade && (
+          <p className={`muted-note ${disponibilidade.disponivel ? '' : 'field-error'}`}>
+            {disponibilidade.disponivel
+              ? 'Intervalo livre no momento da consulta.'
+              : 'Conflito: o intervalo selecionado está ocupado. Escolha outro.'}
+          </p>
+        )}
+
         <label className="field">
-          <span>Motivo</span>
+          <span>Motivo <em className="req">*</em></span>
           <textarea
             rows={3}
             value={form.motivo}
@@ -434,19 +393,16 @@ export default function ReservationFormModal({
             placeholder="Descreva o motivo da viagem"
             required
             disabled={bloqueada}
+            aria-label="Motivo"
+            data-testid="campo-motivo"
           />
           {textoCampo(errors, 'motivo') && (
             <small className="field-error">{textoCampo(errors, 'motivo')}</small>
           )}
         </label>
 
-        {(textoCampo(errors, 'non_field_errors') || textoCampo(errors, 'data_inicio') || textoCampo(errors, 'destino') || textoCampo(errors, 'passageiros')) && (
-          <div className="form-error">
-            {textoCampo(errors, 'non_field_errors') ||
-              textoCampo(errors, 'data_inicio') ||
-              textoCampo(errors, 'destino') ||
-              textoCampo(errors, 'passageiros')}
-          </div>
+        {textoCampo(errors, 'non_field_errors') && (
+          <div className="form-error">{textoCampo(errors, 'non_field_errors')}</div>
         )}
 
         <div className="modal-actions">

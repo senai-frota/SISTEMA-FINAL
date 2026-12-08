@@ -57,6 +57,11 @@ class TermoCreateSerializer(serializers.ModelSerializer):
             'arquivo_pdf': {'required': True, 'allow_null': False},
         }
 
+    def validate_arquivo_pdf(self, arquivo):
+        from config.uploads import validar_documento
+        validar_documento(arquivo, campo='arquivo_pdf')
+        return arquivo
+
     def validate(self, data):
         request = self.context['request']
         usuario = request.user

@@ -340,12 +340,11 @@ class QuilometragemTests(APITestCase):
         self.client.force_authenticate(user=self.usuario)
 
     def _foto(self, name='foto.png'):
-        png = (
-            b'\x89PNG\r\n\x1a\n\x00\x00\x00\rIHDR\x00\x00\x00\x01\x00\x00\x00\x01'
-            b'\x08\x02\x00\x00\x00\x90wS\xde\x00\x00\x00\x0cIDATx\x9cc\xf8\x0f\x00'
-            b'\x00\x01\x01\x00\x05\x18\xd8N\x00\x00\x00\x00IEND\xaeB`\x82'
-        )
-        return SimpleUploadedFile(name, png, content_type='image/png')
+        from io import BytesIO
+        from PIL import Image
+        buf = BytesIO()
+        Image.new('RGB', (8, 8), color=(10, 20, 30)).save(buf, format='PNG')
+        return SimpleUploadedFile(name, buf.getvalue(), content_type='image/png')
 
     def _mobile(self):
         return {

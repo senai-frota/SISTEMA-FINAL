@@ -9,7 +9,7 @@
 | Sintoma | Causas possíveis | Diagnóstico | Solução | Validação |
 |---|---|---|---|---|
 | 502 Bad Gateway | backend fora, migrate em andamento | `docker compose logs backend` | aguardar healthy; `docker compose up -d` | `curl -X POST /api/usuarios/login/` com `{}` → 400 |
-| DisallowedHost | host ausente | log Django | incluir host em `ALLOWED_HOSTS` **sem** remover localhost | healthcheck + acesso pelo hostname |
+| DisallowedHost | host ausente | log Django | incluir em `ACCESS_HOSTS` ou `ALLOWED_HOSTS` **sem** remover localhost; recrear backend | healthcheck + `curl` no IP/hostname |
 | CSRF 403 no Admin | origem não listada | console da aba Admin | `CSRF_TRUSTED_ORIGINS` com `http(s)://` | salvar um objeto no Admin |
 | SPA chama :8000 em produção | imagem web buildada sem `VITE_API_URL=/api` | rede do browser | rebuild com ARG do Compose | requests em `/api/` same-origin |
 | Check-in recusado no PC | `exigir_cliente_mobile` | mensagem da API | usar celular | POST registrar 201 |

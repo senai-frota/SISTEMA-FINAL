@@ -35,6 +35,11 @@ class FotoUploadSerializer(serializers.ModelSerializer):
         model = FotoVistoria
         fields = ['foto', 'descricao', 'observacao']
 
+    def validate_foto(self, arquivo):
+        from config.uploads import validar_foto_vistoria
+        validar_foto_vistoria(arquivo, campo='foto')
+        return arquivo
+
     def validate(self, data):
         return aplicar_maiusculas(data, ['descricao', 'observacao'])
 
@@ -55,7 +60,11 @@ class VistoriaSerializer(serializers.ModelSerializer):
             'observacoes', 'fotos', 'data_hora',
             'latitude', 'longitude', 'precisao_metros',
         ]
-        read_only_fields = ['id', 'realizada_por', 'data_hora']
+        read_only_fields = [
+            'id', 'reserva', 'tipo', 'unidade', 'quilometragem',
+            'realizada_por', 'observacoes', 'data_hora',
+            'latitude', 'longitude', 'precisao_metros',
+        ]
 
 
 class VistoriaCreateSerializer(serializers.ModelSerializer):

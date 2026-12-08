@@ -1,23 +1,40 @@
-const VARIANTS = {
-  horizontal: '/brand/logo-horizontal.svg',
-  vertical: '/brand/logo-vertical.svg',
-  symbol: '/brand/fleetops-symbol.svg',
-  mono: '/brand/logo-mono.svg',
-  light: '/brand/logo-light.svg',
-}
-
+/**
+ * Identidade visual SENAI (marca tipográfica institucional).
+ * Mantém a API de variantes do FleetOps para não quebrar imports.
+ */
 export default function BrandLogo({
   variant = 'horizontal',
   className = '',
-  alt = 'FleetOps',
+  alt = 'Frota SENAI',
+  title = 'FROTA / SENAI',
+  subtitle = 'Gestão de veículos',
 }) {
-  const src = VARIANTS[variant] || VARIANTS.horizontal
+  const isVertical = variant === 'vertical'
+  const lockupClass = [
+    'senai-brand-lockup',
+    isVertical ? 'senai-brand-lockup-vertical' : '',
+    `brand-logo brand-logo-${variant}`,
+    className,
+  ]
+    .filter(Boolean)
+    .join(' ')
+
   return (
-    <img
-      src={src}
-      alt={alt}
-      className={`brand-logo brand-logo-${variant} ${className}`.trim()}
-      draggable={false}
-    />
+    <div className={lockupClass} role="img" aria-label={alt}>
+      <span className={`brand-mark ${isVertical ? 'brand-mark-lg' : ''}`} aria-hidden>
+        S
+      </span>
+      {isVertical ? (
+        <>
+          <strong>{title === 'FROTA / SENAI' ? 'Frota SENAI' : title}</strong>
+          {subtitle ? <small className="login-side-copy">{subtitle}</small> : null}
+        </>
+      ) : (
+        <div>
+          <strong>{title}</strong>
+          {subtitle ? <small>{subtitle}</small> : null}
+        </div>
+      )}
+    </div>
   )
 }

@@ -1,39 +1,11 @@
 import axios from 'axios'
 import { clientFormFactor } from '../utils/device'
+import { resolveApiBaseUrl } from './apiBaseUrl'
 
-/**
- * Resolve a URL base da API conforme o ambiente de execução.
- *
- * Prioridade:
- * 1. VITE_API_URL (produção / override explícito)
- * 2. localhost / 127.0.0.1 → http://localhost:8000/api
- * 3. acesso pela rede (IP/hostname) → mesmo host da página, porta 8000 + /api
- */
-export function resolveApiBaseUrl() {
-  const fromEnv = (import.meta.env.VITE_API_URL || '').trim()
-  if (fromEnv) {
-    return fromEnv.replace(/\/$/, '')
-  }
-
-  if (typeof window === 'undefined') {
-    return 'http://localhost:8000/api'
-  }
-
-  const { protocol, hostname } = window.location
-  const isLocalHost =
-    hostname === 'localhost' ||
-    hostname === '127.0.0.1' ||
-    hostname === '[::1]'
-
-  if (isLocalHost) {
-    return 'http://localhost:8000/api'
-  }
-
-  return `${protocol}//${hostname}:8000/api`
-}
+export { resolveApiBaseUrl }
 
 export const API_BASE_URL = resolveApiBaseUrl()
-export const MEDIA_BASE_URL = API_BASE_URL.replace(/\/api\/?$/, '')
+export const MEDIA_BASE_URL = API_BASE_URL.replace(/\/api\/?$/, '') || ''
 
 const api = axios.create({
   baseURL: API_BASE_URL,
@@ -94,6 +66,10 @@ api.interceptors.response.use(
       try {
         const { data } = await axios.post(`${API_BASE_URL}/usuarios/refresh/`, { refresh })
         localStorage.setItem('access_token', data.access)
+        // Com ROTATE_REFRESH_TOKENS o refresh antigo é invalidado; persistir o novo.
+        if (data.refresh) {
+          localStorage.setItem('refresh_token', data.refresh)
+        }
         processQueue(null, data.access)
         originalRequest.headers.Authorization = `Bearer ${data.access}`
         return api(originalRequest)

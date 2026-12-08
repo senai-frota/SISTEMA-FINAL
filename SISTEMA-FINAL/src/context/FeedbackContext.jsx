@@ -8,7 +8,7 @@ const FeedbackContext = createContext(null)
 const MAX_TOASTS = 5
 
 /**
- * Hierarquia visual FleetOps:
+ * Hierarquia visual de feedback:
  * - critical: atenção imediata / falha operacional (permanece até fechar ou ~20s)
  * - attention: pendência que exige ação (~14s)
  * - info: confirmação / orientação (~5s)

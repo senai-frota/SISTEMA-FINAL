@@ -39,18 +39,20 @@ export default function DefinirSenha() {
   const erroGeral = textoCampo(errors, 'non_field_errors') || textoCampo(errors, 'detail')
 
   return (
-    <div className="login-screen fo-auth">
-      <div className="fo-auth-stripes" aria-hidden="true" />
-      <aside className="login-side" aria-label="Identidade FleetOps">
+    <div className="login-screen">
+      <aside className="login-side" aria-label="Identidade Frota SENAI">
         <div className="login-side-content">
-          <BrandLogo variant="vertical" className="login-brand-logo" />
-          <p className="login-tagline">Defina sua senha para concluir o primeiro acesso.</p>
+          <BrandLogo
+            variant="vertical"
+            className="login-brand-logo"
+            title="Frota SENAI"
+            subtitle="Defina sua senha para concluir o primeiro acesso."
+          />
         </div>
       </aside>
 
       <div className="login-form-wrap">
-        <form className="login-form fo-card-auth" onSubmit={handleSubmit}>
-          <BrandLogo variant="horizontal" className="login-form-logo" />
+        <form className="login-form" onSubmit={handleSubmit}>
           <div className="login-form-heading">
             <h2>Definir senha</h2>
             <p className="login-subtitle">

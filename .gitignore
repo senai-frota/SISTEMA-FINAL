@@ -3,8 +3,9 @@
 .env.local
 .env.*.local
 .env.test-users.local
+.env.e2e
 !.env.example
-
+!.env.e2e.example
 # Credenciais e dumps locais de demonstração
 *-credentials.txt
 *-credentials.md
@@ -20,9 +21,9 @@ SISTEMA-FINAL/.git/
 __pycache__/
 *.py[cod]
 .venv/
+.venv-lint/
 venv/
-env/
-*.sqlite3
+env/*.sqlite3
 .pytest_cache/
 htmlcov/
 .coverage
@@ -32,7 +33,9 @@ htmlcov/
 node_modules/
 dist/
 .vite/
-
+playwright-report/
+test-results/
+blob-report/
 # Dados persistentes e artefatos locais (não versionar)
 BACKEND/media/
 BACKEND/staticfiles/

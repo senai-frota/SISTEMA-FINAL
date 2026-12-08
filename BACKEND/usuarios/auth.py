@@ -40,6 +40,15 @@ class CustomTokenObtainPairSerializer(TokenObtainPairSerializer):
         except Usuario.DoesNotExist:
             raise self._auth_error()
 
+        # Administrador desativado não autentica (conta suspensa).
+        # Funcionário inativo por termo ainda pode autenticar para renovar documentos.
+        if user.is_admin and not user.is_active:
+            raise self._auth_error()
+
+        # Conta administrativa nunca usa o atalho de primeiro acesso sem senha.
+        if user.is_admin and user.precisa_definir_senha and not user.has_usable_password():
+            raise self._auth_error()
+
         if user.precisa_definir_senha and not user.has_usable_password():
             if password:
                 raise self._auth_error()
@@ -51,7 +60,7 @@ class CustomTokenObtainPairSerializer(TokenObtainPairSerializer):
             'refresh': str(refresh),
             'access': str(refresh.access_token),
             'precisa_definir_senha': bool(user.precisa_definir_senha),
-            'is_admin': bool(user.is_admin),
+            'is_admin': bool(user.is_admin and user.is_active),
             'matricula': user.matricula,
             'nome': user.nome,
         }

@@ -77,6 +77,57 @@ class DisponibilidadeReservaView(APIView):
         })
 
 
+class AgendaDisponibilidadeView(APIView):
+    """
+    GET /api/reservas/agenda/?veiculo=&data=
+    GET /api/reservas/agenda/?veiculo=&data_inicio=&data_fim=
+
+    Retorna ocupações e slots (06:00–22:00 / 30 min) sem dados pessoais.
+    """
+    permission_classes = AuthenticatedAndPasswordSet
+
+    def get(self, request):
+        from datetime import date as date_cls
+        from .agenda import montar_agenda
+
+        veiculo_id = request.query_params.get('veiculo')
+        if not veiculo_id:
+            return Response(
+                {'detail': 'Informe o veículo.'},
+                status=status.HTTP_400_BAD_REQUEST,
+            )
+        try:
+            veiculo = Veiculo.objects.get(pk=veiculo_id)
+        except (Veiculo.DoesNotExist, ValueError, TypeError):
+            return Response({'detail': 'Veículo não encontrado.'}, status=404)
+
+        data = request.query_params.get('data')
+        data_inicio = request.query_params.get('data_inicio') or data
+        data_fim = request.query_params.get('data_fim') or data_inicio
+        if not data_inicio:
+            return Response(
+                {'detail': 'Informe data ou data_inicio.'},
+                status=status.HTTP_400_BAD_REQUEST,
+            )
+        try:
+            dia_ini = date_cls.fromisoformat(data_inicio[:10])
+            dia_fim = date_cls.fromisoformat(data_fim[:10])
+        except ValueError:
+            return Response(
+                {'detail': 'Datas inválidas. Use AAAA-MM-DD.'},
+                status=status.HTTP_400_BAD_REQUEST,
+            )
+
+        # Limita intervalo de consulta (pernoite até 14 dias).
+        if (dia_fim - dia_ini).days > 14 or (dia_ini - dia_fim).days > 14:
+            return Response(
+                {'detail': 'Intervalo de agenda acima de 14 dias.'},
+                status=status.HTTP_400_BAD_REQUEST,
+            )
+
+        return Response(montar_agenda(veiculo, dia_ini, dia_fim))
+
+
 class ReservaListCreateView(generics.ListCreateAPIView):
     permission_classes = AuthenticatedAndPasswordSet
     filter_backends = [DjangoFilterBackend, filters.OrderingFilter]

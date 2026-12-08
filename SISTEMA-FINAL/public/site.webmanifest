@@ -1,14 +1,12 @@
 {
-  "name": "FleetOps",
-  "short_name": "FleetOps",
-  "description": "Gestão de frotas inteligente",
+  "name": "Frota SENAI",
+  "short_name": "Frota SENAI",
+  "description": "Sistema de gestão da frota de veículos do SENAI",
   "start_url": "/",
   "display": "standalone",
-  "background_color": "#0B1424",
-  "theme_color": "#0B1424",
+  "background_color": "#f3f5f7",
+  "theme_color": "#164194",
   "icons": [
-    { "src": "/favicon-192.png?v=20261109c", "sizes": "192x192", "type": "image/png" },
-    { "src": "/favicon-512.png?v=20261109c", "sizes": "512x512", "type": "image/png" },
-    { "src": "/app-icon.png?v=20261109c", "sizes": "512x512", "type": "image/png", "purpose": "any maskable" }
+    { "src": "/favicon.jpg", "sizes": "900x900", "type": "image/jpeg", "purpose": "any" }
   ]
 }

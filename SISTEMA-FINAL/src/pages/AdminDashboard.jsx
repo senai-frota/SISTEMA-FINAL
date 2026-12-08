@@ -231,7 +231,7 @@ export default function AdminDashboard() {
       <div className="page-header">
         <div>
           <h1>Olá, {user?.nome?.split(' ')[0]}</h1>
-          <p className="muted-note">Mais eficiência. Menos custos.</p>
+          <p className="muted-note">Visão operacional da frota da unidade.</p>
         </div>
       </div>
 

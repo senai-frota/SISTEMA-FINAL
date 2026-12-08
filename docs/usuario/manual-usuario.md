@@ -40,7 +40,7 @@ Todos verificados no backend ao criar a reserva:
 | Termo aprovado e dentro da validade (365 dias após aprovação) | `usuario_possui_termo_valido` |
 | CNH aprovada com `data_validade` ≥ hoje | `usuario_pode_reservar_com_cnh` |
 | Veículo não em manutenção/inativo | serializer |
-| Sem conflito de horário com outra reserva ativa | `existem_conflitos` |
+| Sem conflito com reserva **aprovada** ou **em andamento** (pendente não bloqueia) | `existem_conflitos` |
 | Retirada não no passado; no máximo **14 dias** à frente | `ANTECEDENCIA_MAXIMA_DIAS` |
 | Sem pernoite: início e fim no **mesmo dia** civil | `validar_intervalo_dias` |
 | Com pernoite: modalidade horário personalizado e unidade informada | `validar_pernoite` |
@@ -61,10 +61,14 @@ Todos verificados no backend ao criar a reserva:
 
 ## Solicitar reserva (`/veiculos` → reservar)
 
+Campos obrigatórios: **destino** (não aceita vazio/espaços), motivo, veículo, intervalo.
+
 Modalidades:
 
-- **Horário personalizado:** data/hora de início e fim.
+- **Horário personalizado:** escolha data e visualize horários **livres/ocupados** na agenda antes de confirmar (API `/reservas/agenda/`).
 - **Turno:** manhã 06:00–12:00, tarde 12:00–18:00, noite 18:00–22:00 (fuso local).
+
+Disponibilidade: somente reservas **aprovadas** ou **em andamento** ocupam o horário. Solicitações **pendentes** de outros usuários não bloqueiam a agenda; a exclusividade é garantida na aprovação.
 
 Pernoite: somente em horário personalizado; informe onde o veículo permanece à noite. Pernoite **não** dispensa o check-in.
 

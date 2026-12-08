@@ -1,6 +1,7 @@
-import { Navigate, useLocation } from 'react-router-dom'
+import { Navigate } from 'react-router-dom'
 import { useAuth } from '../context/AuthContext'
 import Layout from './Layout'
+import { destinoInternoSeguro } from '../utils/navegacao'
 
 export default function ProtectedRoute({ children, adminOnly = false, allowPrimeiroAcesso = false }) {
   const { user, loading, isAdmin, precisaDefinirSenha } = useAuth()
@@ -13,17 +14,17 @@ export default function ProtectedRoute({ children, adminOnly = false, allowPrime
     )
   }
 
-  if (!user) return <Navigate to="/login" replace />
+  if (!user) return <Navigate to={destinoInternoSeguro('/login')} replace />
 
   if (precisaDefinirSenha && !allowPrimeiroAcesso) {
-    return <Navigate to="/definir-senha" replace />
+    return <Navigate to={destinoInternoSeguro('/definir-senha')} replace />
   }
 
   if (!precisaDefinirSenha && allowPrimeiroAcesso) {
-    return <Navigate to="/" replace />
+    return <Navigate to={destinoInternoSeguro('/')} replace />
   }
 
-  if (adminOnly && !isAdmin) return <Navigate to="/" replace />
+  if (adminOnly && !isAdmin) return <Navigate to={destinoInternoSeguro('/')} replace />
 
   if (allowPrimeiroAcesso) {
     return children

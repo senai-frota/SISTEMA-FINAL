@@ -58,7 +58,7 @@ export default function Dashboard() {
       <div className="page-header">
         <div>
           <h1>Olá, {user?.nome?.split(' ')[0]}</h1>
-          <p className="muted-note">Sua frota, sempre no controle.</p>
+          <p className="muted-note">Solicite e acompanhe o uso dos veículos da unidade.</p>
         </div>
         <Link className="btn btn-primary" to="/veiculos">
           Reservar veículo
@@ -162,7 +162,14 @@ export default function Dashboard() {
                 <tbody>
                   {reservas.slice(0, 5).map((r) => (
                     <tr key={r.id}>
-                      <td>{r.veiculo_info || `Veículo #${r.veiculo}`}</td>
+                      <td>
+                        {r.veiculo_info || `Veículo #${r.veiculo}`}
+                        {r.pernoite && (
+                          <div className="muted-note">
+                            Pernoite{r.unidade_pernoite ? `: ${r.unidade_pernoite}` : ''}
+                          </div>
+                        )}
+                      </td>
                       <td>{formatDateTime(r.data_inicio)}</td>
                       <td>{formatDateTime(r.data_fim)}</td>
                       <td>
@@ -182,6 +189,8 @@ export default function Dashboard() {
                   </div>
                   <p className="muted-note">
                     {formatDateTime(r.data_inicio)} → {formatDateTime(r.data_fim)}
+                    {r.pernoite &&
+                      ` · Pernoite${r.unidade_pernoite ? `: ${r.unidade_pernoite}` : ''}`}
                   </p>
                 </article>
               ))}

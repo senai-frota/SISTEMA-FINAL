@@ -9,7 +9,7 @@ Fonte editável da documentação de uso interno.
 | Desenvolvimento / manutenção | [README do projeto](../README.md) → [Guia de desenvolvimento](desenvolvimento/guia-desenvolvimento.md) → [Arquitetura](arquitetura/arquitetura-geral.md) |
 | Administrador da frota | [Manual do administrador](administrador/manual-administrador.md) |
 | Funcionário | [Manual do usuário](usuario/manual-usuario.md) |
-| Operação / TI | [Implantação](operacao/implantacao.md) → [Runbook](operacao/runbook.md) |
+| Operação / TI | [ENTREGA](ENTREGA.md) → [Implantação institucional](IMPLANTACAO-INSTITUCIONAL.md) → [Pendências](PENDENCIAS-DEPARTAMENTO.md) |
 | Segurança | [Checklist](seguranca/checklist.md) → [Matriz de permissões](seguranca/matriz-permissoes.md) |
 
 ## Índice
@@ -20,6 +20,9 @@ Fonte editável da documentação de uso interno.
 - [Modelo de dados](arquitetura/modelo-dados.md)
 - [API](desenvolvimento/api.md)
 - [Guia de desenvolvimento](desenvolvimento/guia-desenvolvimento.md)
+- [Entrega institucional](ENTREGA.md)
+- [Pendências do departamento](PENDENCIAS-DEPARTAMENTO.md)
+- [Implantação institucional (departamento)](IMPLANTACAO-INSTITUCIONAL.md)
 - [Implantação](operacao/implantacao.md)
 - [Runbook](operacao/runbook.md)
 - [Backup e restauração](operacao/backup-restauracao.md)

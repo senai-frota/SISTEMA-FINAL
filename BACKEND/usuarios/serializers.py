@@ -189,6 +189,11 @@ class DocumentoCNHCreateSerializer(serializers.ModelSerializer):
         model = DocumentoCNH
         fields = ['arquivo']
 
+    def validate_arquivo(self, arquivo):
+        from config.uploads import validar_documento
+        validar_documento(arquivo, campo='arquivo')
+        return arquivo
+
     def validate(self, data):
         usuario = self.context['request'].user
         if cnh_pendente(usuario):

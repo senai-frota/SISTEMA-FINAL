@@ -71,7 +71,8 @@ Query GET veículos: `status`, `marca`, `tipo_combustivel`, `ano`, busca placa/m
 | Método | Caminho | Quem |
 |---|---|---|
 | GET POST | `/reservas/` | GET: dono ou admin; POST: **não** admin |
-| GET | `/reservas/disponibilidade/` | autenticado (`veiculo`, `data_inicio`, `data_fim`) |
+| GET | `/reservas/disponibilidade/` | autenticado (`veiculo`, `data_inicio`, `data_fim`); conflito só com `aprovada`/`em_andamento` |
+| GET | `/reservas/agenda/` | autenticado (`veiculo`, `data` ou `data_inicio`/`data_fim`); slots sem PII |
 | GET | `/reservas/relatorio/calendario/` | admin (`mes`, `ano`) |
 | GET | `/reservas/alertas-operacionais/` | autenticado (conteúdo filtrado) |
 | GET | `/reservas/autorizacoes-checkin/` | admin todas; user as que solicitou |

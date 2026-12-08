@@ -180,3 +180,35 @@ class RecuperacaoSenhaFluxoTests(APITestCase):
             self.assertNotIn(codigo, blob)
             self.assertNotIn(self.SENHA_NOVA, blob)
             self.assertNotIn(self.SENHA, blob)
+
+    def test_rate_limit_ip_bloqueia_criacao(self):
+        from django.test import override_settings
+        with override_settings(RECUPERACAO_LIMITE_IP_HORA=1):
+            primeiro = self.client.post(
+                '/api/usuarios/recuperacao-senha/solicitar/',
+                {'matricula': '100042'},
+                format='json',
+                REMOTE_ADDR='203.0.113.50',
+            )
+            self.assertEqual(primeiro.status_code, status.HTTP_200_OK)
+            self.assertEqual(
+                SolicitacaoRecuperacaoSenha.objects.filter(
+                    matricula='100042', status='pendente',
+                ).count(),
+                1,
+            )
+            # Mesmo IP: mensagem idêntica, sem nova pendente (anti-enumeração + rate limit).
+            outro = Usuario.objects.create_user(
+                matricula='100099', nome='Outro Rec', password=self.SENHA, is_admin=False,
+            )
+            segundo = self.client.post(
+                '/api/usuarios/recuperacao-senha/solicitar/',
+                {'matricula': outro.matricula},
+                format='json',
+                REMOTE_ADDR='203.0.113.50',
+            )
+            self.assertEqual(segundo.status_code, status.HTTP_200_OK)
+            self.assertEqual(primeiro.data['detail'], segundo.data['detail'])
+            self.assertFalse(
+                SolicitacaoRecuperacaoSenha.objects.filter(matricula='100099').exists()
+            )

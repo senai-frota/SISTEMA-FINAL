@@ -24,8 +24,13 @@ CODIGO_TAMANHO = 10
 CODIGO_ALFABETO = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789'
 CODIGO_VALIDADE = timedelta(minutes=30)
 COOLDOWN_SOLICITACAO = timedelta(minutes=15)
+# Valor padrão; sobrescrito por RECUPERACAO_LIMITE_IP_HORA em settings/testes.
 LIMITE_SOLICITACOES_IP_HORA = 10
 MAX_TENTATIVAS_CODIGO = 5
+
+
+def _limite_ip_hora() -> int:
+    return int(getattr(settings, 'RECUPERACAO_LIMITE_IP_HORA', LIMITE_SOLICITACOES_IP_HORA))
 
 
 def _normalizar_matricula(matricula: str) -> str:
@@ -65,7 +70,7 @@ def _rate_limit_ip(ip: str | None) -> bool:
     total = SolicitacaoRecuperacaoSenha.objects.filter(
         ip_origem=ip, solicitado_em__gte=desde,
     ).count()
-    return total >= LIMITE_SOLICITACOES_IP_HORA
+    return total >= _limite_ip_hora()
 
 
 def solicitar_recuperacao(*, matricula: str, request=None):

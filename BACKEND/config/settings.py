@@ -21,28 +21,65 @@ AUDITORIA_CHAVE_INTEGRIDADE = config('AUDITORIA_CHAVE_INTEGRIDADE', default=SECR
 # Limite da imagem de referência do veículo (JPG, PNG ou WebP).
 VEICULO_IMAGEM_TAMANHO_MAXIMO_MB = config('VEICULO_IMAGEM_TAMANHO_MAXIMO_MB', default=5, cast=int)
 VEICULO_IMAGEM_MAXIMO_FOTOS = config('VEICULO_IMAGEM_MAXIMO_FOTOS', default=8, cast=int)
+# Uploads documentais (CNH/termo) e fotos de vistoria.
+DOCUMENTO_TAMANHO_MAXIMO_MB = config('DOCUMENTO_TAMANHO_MAXIMO_MB', default=10, cast=int)
+VISTORIA_FOTO_TAMANHO_MAXIMO_MB = config('VISTORIA_FOTO_TAMANHO_MAXIMO_MB', default=8, cast=int)
 
 DEBUG = config('DEBUG', default=True, cast=bool)
 
+from config.access_hosts import merge_unique, origins_from_hosts, split_hosts_and_origins
+
+# Hosts públicos de acesso (IP LAN, hostname institucional, domínio).
+# Sem esquema. Ex.: 172.16.17.210,frota.unidade.local
+# Deriva ALLOWED_HOSTS + origens CSRF/CORS (http e https) automaticamente.
+_ACCESS_HOSTS = [
+    h for h in config('ACCESS_HOSTS', default='', cast=Csv()) if str(h).strip()
+]
+# Portas públicas não padrão (ex.: 8080) para montar origens CSRF/CORS.
+_PUBLIC_PORTS = [
+    p for p in config('PUBLIC_HTTP_PORTS', default='', cast=Csv()) if str(p).strip()
+]
+_AUTO_ORIGINS = origins_from_hosts(
+    _ACCESS_HOSTS,
+    schemes=('http', 'https'),
+    extra_ports=_PUBLIC_PORTS,
+)
+
 # Em desenvolvimento (DEBUG), aceita qualquer Host para o celular acessar
 # a API pelo IP da LAN (ex.: 192.168.x.x:8000). Em produção, só a lista do .env.
-ALLOWED_HOSTS = config('ALLOWED_HOSTS', default='localhost,127.0.0.1', cast=Csv())
+_BASE_ALLOWED = [
+    h for h in config('ALLOWED_HOSTS', default='localhost,127.0.0.1', cast=Csv())
+    if str(h).strip()
+]
+ALLOWED_HOSTS = merge_unique(_BASE_ALLOWED, _ACCESS_HOSTS)
 if DEBUG:
     ALLOWED_HOSTS = ['*']
 
-# Origens explícitas (localhost no dev; URL do frontend no Render).
-CORS_ALLOWED_ORIGINS = config(
-    'CORS_ALLOWED_ORIGINS',
-    default='http://localhost:3000,http://localhost:5173',
-    cast=Csv(),
-)
-
-# Origens confiáveis para CSRF (Django Admin e formulários).
-# Ex.: http://localhost,https://fleetops.example.local — lista vazia se omitido.
-CSRF_TRUSTED_ORIGINS = [
-    origin for origin in config('CSRF_TRUSTED_ORIGINS', default='', cast=Csv())
-    if origin
+# Origens explícitas no .env + derivadas de ACCESS_HOSTS.
+_CORS_RAW = [
+    o for o in config(
+        'CORS_ALLOWED_ORIGINS',
+        default='http://localhost:3000,http://localhost:5173,http://localhost,http://127.0.0.1',
+        cast=Csv(),
+    ) if str(o).strip()
 ]
+_CSRF_RAW = [
+    o for o in config('CSRF_TRUSTED_ORIGINS', default='http://localhost,http://127.0.0.1', cast=Csv())
+    if str(o).strip()
+]
+# Permite listar hosts sem esquema também em CSRF/CORS (normaliza).
+_csrf_hosts, _csrf_origins = split_hosts_and_origins(_CSRF_RAW)
+_cors_hosts, _cors_origins = split_hosts_and_origins(_CORS_RAW)
+CSRF_TRUSTED_ORIGINS = merge_unique(
+    _csrf_origins,
+    origins_from_hosts(_csrf_hosts, extra_ports=_PUBLIC_PORTS),
+    _AUTO_ORIGINS,
+)
+CORS_ALLOWED_ORIGINS = merge_unique(
+    _cors_origins,
+    origins_from_hosts(_cors_hosts, extra_ports=_PUBLIC_PORTS),
+    _AUTO_ORIGINS,
+)
 
 # Em desenvolvimento, permite origens do frontend na rede privada (RFC 1918)
 # nas portas do Vite/CRA, sem cadastrar IP manualmente e sem CORS_ALLOW_ALL.
@@ -56,7 +93,7 @@ if CORS_ALLOW_LAN:
         r'192\.168(?:\.\d{1,3}){2}|'
         r'10(?:\.\d{1,3}){3}|'
         r'172\.(?:1[6-9]|2\d|3[0-1])(?:\.\d{1,3}){2}'
-        r'):(3000|5173)$',
+        r')(?::(3000|5173|80|8080))?$',
     ]
 
 from corsheaders.defaults import default_headers
@@ -65,11 +102,32 @@ CORS_ALLOW_HEADERS = (
     *default_headers,
     'x-client-form-factor',
 )
+# SPA + API na mesma origem via Nginx: credenciais CORS não são necessárias
+# para o fluxo JWT Bearer. Mantém False por padrão (mais restrito).
+CORS_ALLOW_CREDENTIALS = config('CORS_ALLOW_CREDENTIALS', default=False, cast=bool)
 
 # Atrás de reverse proxy (Nginx): usar Host / esquema do proxy nas URLs absolutas.
 USE_X_FORWARDED_HOST = config('USE_X_FORWARDED_HOST', default=False, cast=bool)
 if config('SECURE_PROXY_SSL_HEADER', default=False, cast=bool):
     SECURE_PROXY_SSL_HEADER = ('HTTP_X_FORWARDED_PROTO', 'https')
+
+# Cookies de sessão/CSRF do Django Admin.
+# Em HTTP local/LAN: Secure=False. Em produção HTTPS use config.production
+# (ou defina COOKIE_SECURE=True atrás de TLS).
+_COOKIE_SECURE = config('COOKIE_SECURE', default=False, cast=bool)
+SESSION_COOKIE_SECURE = _COOKIE_SECURE
+CSRF_COOKIE_SECURE = _COOKIE_SECURE
+SESSION_COOKIE_HTTPONLY = True
+CSRF_COOKIE_HTTPONLY = False  # frontend/admin precisa ler csrftoken se aplicável
+SESSION_COOKIE_SAMESITE = config('SESSION_COOKIE_SAMESITE', default='Lax')
+CSRF_COOKIE_SAMESITE = config('CSRF_COOKIE_SAMESITE', default='Lax')
+# Sem Domain fixo: cookie válido para o host acessado (localhost ou IP).
+_SESSION_DOMAIN = config('SESSION_COOKIE_DOMAIN', default='').strip()
+_CSRF_DOMAIN = config('CSRF_COOKIE_DOMAIN', default='').strip()
+SESSION_COOKIE_DOMAIN = _SESSION_DOMAIN or None
+CSRF_COOKIE_DOMAIN = _CSRF_DOMAIN or None
+SESSION_COOKIE_PATH = '/'
+CSRF_COOKIE_PATH = '/'
 
 
 # Application definition
@@ -253,6 +311,10 @@ REST_FRAMEWORK = {
         'rest_framework.permissions.IsAuthenticated',
         'usuarios.permissions.ExigeSenhaDefinida',
     ],
+    'DEFAULT_THROTTLE_RATES': {
+        'login': '30/min',
+        'recuperacao': '10/min',
+    },
     'DEFAULT_PAGINATION_CLASS': 'rest_framework.pagination.PageNumberPagination',
     'PAGE_SIZE': 20,
     'DEFAULT_RENDERER_CLASSES': [

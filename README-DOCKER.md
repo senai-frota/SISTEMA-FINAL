@@ -56,9 +56,13 @@ Edite o `.env` e defina no mínimo:
 | `AUDITORIA_CHAVE_INTEGRIDADE` | Estável; não alterar depois dos primeiros dados |
 | `DB_PASSWORD` | Senha forte do PostgreSQL |
 | `ALLOWED_HOSTS` | Hostname/IP de acesso **sem** esquema; **mantenha** `localhost,127.0.0.1` |
+| `ACCESS_HOSTS` | IP/hostname adicionais (LAN/institucional); deriva CSRF/CORS automaticamente |
 | `CSRF_TRUSTED_ORIGINS` | Origem do navegador **com** `http://` ou `https://` |
 | `CORS_ALLOWED_ORIGINS` | Em geral igual a `CSRF_TRUSTED_ORIGINS` |
+| `COOKIE_SECURE` | `False` em HTTP; `True` só com HTTPS |
 | `HTTP_PORT` | `80` ou outra porta livre |
+
+Guia para o departamento: [docs/IMPLANTACAO-INSTITUCIONAL.md](docs/IMPLANTACAO-INSTITUCIONAL.md).
 
 Gerar chaves:
 
